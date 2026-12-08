@@ -1,6 +1,6 @@
 """Start Evin: robot + face + skills + watchers + the secure web app.
 
-    python run_evin.py                    # the real arm (Pi, STS3215 bus, camera, OLED)
+    python run_evin.py                    # the real arm (Pi, STS3215 bus, camera)
     python run_evin.py --sim              # same code against the MuJoCo scene (any PC; pip install mujoco)
     python run_evin.py --sim --local      # plain http://127.0.0.1:8443 for trying it on one machine
 
@@ -19,7 +19,7 @@ def main():
     a = ap.parse_args()
 
     from evin import config
-    from evin.face import Face, open_oled
+    from evin.face import Face
     from evin.skills import Skills
     from evin.watcher import Brain
     from evin.vision import StateClassifier
@@ -42,13 +42,7 @@ def main():
     else:
         from evin.robot import RealRobot
         robot = RealRobot(cfg)
-        oled = None
-        if cfg["face"]["enabled"]:
-            try:
-                oled = open_oled(cfg["face"])
-            except Exception as e:
-                print("OLED not found, face runs headless:", e)
-        robot.face = Face(oled)
+        robot.face = Face()
         for name, w in cfg["watchers"].items():
             path = os.path.join(HERE, w["onnx"])
             if w.get("enabled") and os.path.exists(path):

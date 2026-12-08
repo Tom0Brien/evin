@@ -7,7 +7,7 @@ Wants=network-online.target
 
 [Service]
 User=pi
-SupplementaryGroups=dialout i2c video
+SupplementaryGroups=dialout video
 WorkingDirectory=/home/pi/evin/code
 ExecStart=/home/pi/evin-venv/bin/python run_evin.py
 Restart=on-failure

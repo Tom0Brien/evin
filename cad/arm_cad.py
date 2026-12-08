@@ -2,7 +2,7 @@
 Parametric CAD for Evin v3: a cute desk arm with 5 x Feetech STS3215 12 V bus servos.
 
 Look: enclosed, rounded box links with round joint hubs and dark side plates; a soft head with
-an OLED face, a USB camera and a beak-like gripper ("mouth") under the chin.
+a single round "eye" (the USB camera) and a duck-bill gripper.
 
 Every pitch servo sits in the distal end of the link before it, with its body centred on the
 arm's mid-plane, so the whole arm is planar (no sideways offset):
@@ -64,15 +64,14 @@ SH_Z = TT_T + SH_UP                     # in the turntable frame (z = 0 undersid
 
 # head (head frame = wrist axis at origin, x forward, y = axis, z up): one rounded "pebble"
 HEAD_X0, HEAD_X1 = 27.0, 80.0           # back, front (face)
-HEAD_Z0, HEAD_Z1 = -36.0, 37.0
+HEAD_Z0, HEAD_Z1 = -36.0, 32.0
 HEAD_Y = 26.25                          # half width = outside of the side plates
-HEAD_R = 11.0                           # pebble roundness (keeps the front flat enough for the OLED)
+HEAD_R = 11.0                           # pebble roundness
 SHELL_T = 2.4
-FACE_Y, FACE_Z0, FACE_Z1, FACE_RR = 19.5, -15.0, 28.0, 8.0   # dark face patch (rounded rect)
+CAM_Z, CAM_LENS_D = 12.0, 10.0          # 32 x 32 mm USB camera board; its lens is Evin's one eye
+EYE_R = 15.0                            # the dark round eye patch around the lens
+FACE_Y, FACE_Z0, FACE_Z1, FACE_RR = EYE_R, CAM_Z - EYE_R, CAM_Z + EYE_R, EYE_R   # (a circle)
 FACE_PROUD = 0.8                        # face patch stands this much proud of the shell
-OLED_Z, OLED_WIN = -1.5, (24.0, 13.0)   # 0.96" SSD1306 OLED: window centre height, (w, h) - low eyes, big forehead
-OLED_HOLES = (11.65, 11.9)              # +-y, +-z of its 4 mounting holes (measure your module)
-CAM_Z, CAM_LENS_D = 18.0, 9.0           # 32 x 32 mm USB camera board: lens in the forehead, high above the bill
 CAM_HOLES = 14.0                        # +- y and z of its mounting holes (28 mm square)
 CAM_BOARD_X = 72.5                      # front face of the camera board
 # gripper: servo upright behind the face, its axis level with the bill so the jaw closes squarely
@@ -238,11 +237,11 @@ def make_wrist_lid():   return link_lid(L2)
 
 # ============================================================== head (head frame = wrist axis)
 # One rounded pebble: cream shell (open on the -y side), a dark side plate closing that side (it is
-# also the idle cheek of the wrist, with its bearing), a dark face patch with the OLED eyes and the
+# also the idle cheek of the wrist, with its bearing), a dark round eye patch around the
 # camera as a little nose, and a coral two-part bill. The gripper servo stands upright inside,
 # its horn driving the lower bill through a slot in the head's underside.
 HEAD_PLATE_PTS = [(35.0, 24.0), (65.0, 25.0), (63.0, -28.0)]   # side plate screws (x, z)
-FACE_SCREWS = [(sy * 15.0, z) for sy in (-1, 1) for z in (-15.0, 22.0)]   # (y, z), M2 countersunk
+FACE_SCREWS = [(13.0 * np.cos(np.radians(a)), CAM_Z + 13.0 * np.sin(np.radians(a))) for a in (90, 210, 330)]   # M2
 TONGUE = (74.0, 90.0, -8.0, 8.0, BEAK_Z + VEE + 0.6, BEAK_Z + VEE + 4.6)  # head boss the upper bill slides onto
 
 def head_outer(grow=0.0):
@@ -262,11 +261,8 @@ def zcyl(r, z0, z1, x=0.0, y=0.0, seg=24):
     return Manifold.cylinder(z1 - z0, r, r, seg).translate([x, y, z0])
 
 def board_posts():
-    """M2 posts for the OLED and camera boards, from their boards forward to the face."""
-    oy, oz = OLED_HOLES
-    oled = [(sy * oy, OLED_Z + sz * oz) for sy in (-1, 1) for sz in (-1, 1)]
-    cam = [(sy * CAM_HOLES, CAM_Z + sz * CAM_HOLES) for sy in (-1, 1) for sz in (-1, 1)]
-    return [(y, z, HEAD_X1 - SHELL_T - 1.5) for y, z in oled] + [(y, z, CAM_BOARD_X) for y, z in cam]
+    """M2 posts for the camera board, from the board forward to the face."""
+    return [(sy * CAM_HOLES, CAM_Z + sz * CAM_HOLES, CAM_BOARD_X) for sy in (-1, 1) for sz in (-1, 1)]
 
 def jaw_clearance():
     """Room inside the head for the lower bill's hub and arm as it opens (0..40 deg)."""
@@ -294,7 +290,7 @@ def make_head():
     for x, z in HEAD_PLATE_PTS:
         part = part + (ycyl(3.6, Y_IDLE_IN, Y_IDLE_IN + 8, x, z) ^ outer)
     ledge = (face_prism(3.0) - face_prism(-3.5)) ^ (inner - head_outer(-SHELL_T - 2.2))
-    part = part + (ledge - box(73.5, 99, -18.4, 18.4, OLED_Z - 17.4, OLED_Z + 17.4))    # room for the OLED board
+    part = part + ledge
     fp = face_prism(-0.01)
     for y, z, x in board_posts():
         post = xcyl(2.6, x, HEAD_X1 + 5, y, z) ^ inner
@@ -325,21 +321,13 @@ def make_head_plate():
     return plate
 
 def make_faceplate():
-    """Dark face patch: OLED window (eyes), camera lens hole (nose), 4 board posts behind."""
+    """Dark round eye patch: the camera lens looks out of its middle, ringed like an iris."""
     x0 = HEAD_X1 - SHELL_T
     plate = (head_outer(FACE_PROUD) - head_outer(-SHELL_T)) ^ face_prism(-0.15)
     plate = plate ^ box(55, 99, -99, 99, -99, 99)
-    ow, oh = OLED_WIN
-    plate = plate - rbox(x0 - 3, HEAD_X1 + 3, -ow / 2, ow / 2, OLED_Z - oh / 2, OLED_Z + oh / 2, 3.0)
-    plate = plate - xcyl(CAM_LENS_D / 2, x0 - 3, HEAD_X1 + 3, 0, CAM_Z, 40)
-    plate = plate + (xcyl(CAM_LENS_D / 2 + 1.6, HEAD_X1 - 1, HEAD_X1 + FACE_PROUD + 0.8, 0, CAM_Z, 40)
-                     - xcyl(CAM_LENS_D / 2, 0, 99, 0, CAM_Z, 40))                            # nose ring
-    fp = face_prism(-0.01)
-    for y, z, x in board_posts():
-        post = xcyl(2.6, x, HEAD_X1 - 0.5, y, z) ^ fp
-        if post.is_empty() or (xcyl(2.6, x, x + 1, y, z) ^ face_prism(-2.6)).is_empty():
-            continue
-        plate = plate + (post ^ head_outer(-0.5)) - xcyl(0.8, x - 1, x + 8, y, z, 12)
+    plate = plate - xcyl(CAM_LENS_D / 2, x0 - 3, HEAD_X1 + 3, 0, CAM_Z, 48)
+    plate = plate + (xcyl(CAM_LENS_D / 2 + 3.0, HEAD_X1 - 1, HEAD_X1 + FACE_PROUD + 1.0, 0, CAM_Z, 48)
+                     - xcyl(CAM_LENS_D / 2, 0, 99, 0, CAM_Z, 48))                            # iris ring
     for y, z in FACE_SCREWS:
         plate = plate - xcyl(1.1, 60, 99, y, z, 16) - xcyl(2.2, HEAD_X1 - 0.4, 99, y, z, 20)
     return plate

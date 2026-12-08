@@ -42,13 +42,13 @@
     <collision><geometry><mesh filename="wrist_lid.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="head_link">
-    <inertial><origin xyz="0.0483312 -0.000616492 -0.0041113"/><mass value="0.12166"/>
-      <inertia ixx="6.7401e-05" ixy="-6.6304e-08" ixz="-9.2181e-06" iyy="9.8448e-05" iyz="-4.4804e-07" izz="7.5369e-05"/></inertial>
+    <inertial><origin xyz="0.0471226 -0.000656015 -0.00587618"/><mass value="0.11463"/>
+      <inertia ixx="5.8061e-05" ixy="9.4291e-08" ixz="-6.2257e-06" iyy="8.5541e-05" iyz="-3.4034e-07" izz="6.9239e-05"/></inertial>
     <visual><geometry><mesh filename="head.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <visual><geometry><mesh filename="head_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
     <visual><geometry><mesh filename="faceplate.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
     <visual><geometry><mesh filename="bill.stl" scale="0.001 0.001 0.001"/></geometry><material name="coral"/></visual>
-    <collision><origin xyz="0.0535 0 0.0005"/><geometry><box size="0.053 0.0525 0.073"/></geometry></collision>
+    <collision><origin xyz="0.0535 0 -0.002"/><geometry><box size="0.053 0.0525 0.068"/></geometry></collision>
     <collision><origin xyz="0.0905 0 -0.0215"/><geometry><box size="0.021 0.03 0.011"/></geometry></collision>
   </link>
   <link name="jaw_link">
@@ -80,7 +80,5 @@
   <link name="tcp_link"/>
   <joint name="tcp_link_fixed" type="fixed"><parent link="head_link"/><child link="tcp_link"/><origin xyz="0.093 0 -0.045"/></joint>
   <link name="camera_link"/>
-  <joint name="camera_link_fixed" type="fixed"><parent link="head_link"/><child link="camera_link"/><origin xyz="0.081 0 0.018"/></joint>
-  <link name="face_link"/>
-  <joint name="face_link_fixed" type="fixed"><parent link="head_link"/><child link="face_link"/><origin xyz="0.0808 0 -0.0015"/></joint>
+  <joint name="camera_link_fixed" type="fixed"><parent link="head_link"/><child link="camera_link"/><origin xyz="0.081 0 0.012"/></joint>
 </robot>

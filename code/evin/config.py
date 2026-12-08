@@ -17,7 +17,6 @@ DEFAULTS = {
     "camera": {"device": 0, "width": 640, "height": 480,
                "fx": None, "fy": None, "cx": None, "cy": None, "hfov_deg": 75, "dist": [0, 0, 0, 0, 0],
                "rotate_display": "none"},
-    "face": {"enabled": True, "i2c_address": 60, "driver": "ssd1306"},   # 0.96" OLED ("sh1106" for most 1.3" ones)
     "tags": {"dict": "DICT_4X4_50", "size_m": 0.030},
     "skills": {
         "survey_pose_deg": [0, 90, -30, -125, 5],

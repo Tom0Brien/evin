@@ -1,4 +1,4 @@
-// Evin's eyes, drawn the same way as the OLED (evin/face.py) but in SVG.
+// Evin's mood (evin/face.py) drawn as a pair of eyes on the dashboard.
 // makeFace(svg) -> { set({mood, look}) }. Blinking and smooth glances happen here.
 const NS = "http://www.w3.org/2000/svg";
 export function makeFace(svg) {

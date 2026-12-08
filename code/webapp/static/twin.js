@@ -262,11 +262,14 @@ async function pick(name) {
 async function place(p) {
   const g = [p[0], p[1], S.grasp_z_m + S.place_lift_m];
   const above = await goAbove(g, S.approach_m);
-  await vertical(above, g); await gripper(1); await vertical(g, above); await gripper(0.3);
+  await vertical(above, g); await gripper(1);
+  const r = Math.hypot(g[0], g[1]), g2 = [g[0] + 0.006 * g[0] / r, g[1] + 0.006 * g[1] / r, g[2]];
+  try { await moveLine(g, g2, pitchDown(), 0.02); await vertical(g2, add(g2, S.approach_m)); }   // slide the bill off first
+  catch (e) { if (e.message === "stopped") throw e; await vertical(g, above); }
+  await gripper(0.3);
   holding = null;
 }
-const SLOTS = [[-0.018, 0.018], [0.018, -0.018], [-0.018, -0.018], [0.018, 0.018], [0, 0]];
-const trayPoint = (k = 4) => { const t = bodyPos("tray"); return [t[0] + SLOTS[k][0], t[1] + SLOTS[k][1], t[2] + 0.012]; };
+const trayPoint = () => add(bodyPos("tray"), 0.012);      // same target as the robot's tidy_up
 const inTray = (c) => { const p = bodyPos(c), t = bodyPos("tray"); return Math.abs(p[0] - t[0]) < 0.042 && Math.abs(p[1] - t[1]) < 0.042; };
 
 let pressPoint = null;      // taught like scripts/teach.py: lower the bill tip onto the lever until it gives
@@ -314,9 +317,8 @@ const SKILLS = {
     for (let tries = 0; tries < 6; tries++) {
       const left = CUBES.filter((c) => !inTray(c));
       if (!left.length) break;
-      const k = CUBES.length - left.length;
       left.sort((a, b) => Math.hypot(...bodyPos(a).slice(0, 2)) - Math.hypot(...bodyPos(b).slice(0, 2)));
-      await pick(left[0]); await place(trayPoint(k % SLOTS.length));
+      await pick(left[0]); await place(trayPoint());
     }
     await moveJoints(HOME_DEG.map((v) => v * D2R));
   },

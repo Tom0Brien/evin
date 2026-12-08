@@ -89,7 +89,7 @@ class Robot:
 
 
 class RealRobot(Robot):
-    """5 x STS3215 on a serial bus (Waveshare Bus Servo Adapter), head USB camera, OLED face.
+    """5 x STS3215 on a serial bus (Waveshare Bus Servo Adapter), head USB camera.
     Bus servos report their real position and load, so joints() is measured, not assumed."""
     COUNTS = 4096 / (2 * np.pi)
 

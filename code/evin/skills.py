@@ -144,7 +144,14 @@ class Skills:
         above = self._go_above(g, self.sc["approach_m"])
         self._vertical(above, g)
         self.r.gripper(1.0)
-        self._vertical(g, above)
+        # slide the upper bill off the block before lifting, so a block wedged in its groove stays put
+        out = np.array([p[0], p[1], 0.0]) / max(np.hypot(p[0], p[1]), 1e-6)
+        g2 = g + 0.006 * out
+        try:
+            self.r.move_line(g, g2, self._pitch(), speed_m_s=0.02)
+            self._vertical(g2, g2 + [0, 0, self.sc["approach_m"]])
+        except ValueError:
+            self._vertical(g, above)
         self.r.gripper(0.3)
         self.holding = None
         return {"ok": True}

@@ -75,20 +75,15 @@ def build(out="scene.xml"):
             g.set("contype", "2"); g.set("conaffinity", "0"); g.set("group", "3"); g.set("rgba", "0.5 0.5 0.5 0")
             if b.get("name") in ("jaw_link", "head_link") and g.get("type") == "box":
                 g.set("friction", "1.2 0.01 0.001"); g.set("condim", "4")
-    # friendly eyes on the faceplate (the real ones are animated on the OLED)
-    hb = names["face_link"]
-    sub(hb, "geom", type="box", size="0.0004 0.0125 0.0068", pos="-0.0034 0 0", rgba="0.04 0.05 0.07 1",
-        contype="0", conaffinity="0", group="1")                       # the OLED's black glass
-    for dy in (-0.0051, 0.0051):          # as drawn on the 0.96" OLED: 38 x 44 px eyes, 60 px apart
-        sub(hb, "geom", type="ellipsoid", size="0.0006 0.0032 0.0037", pos=f"-0.0027 {dy} 0", rgba="0.75 0.95 1 1",
-            contype="0", conaffinity="0", group="1")
     for j in wb.iter("joint"):
         j.set("armature", "0.01")      # 345:1 gearbox -> large reflected rotor inertia
     wb.insert(0, ET.Element("geom", name="desk", type="plane", size="1 1 0.01", material="desk", contype="1", conaffinity="3"))
     wb.insert(0, ET.Element("light", pos="0.3 -0.3 0.9", dir="-0.25 0.3 -1", diffuse="0.45 0.45 0.45", specular="0.1 0.1 0.1", castshadow="true"))
     sub(wb, "camera", name="overview", pos="0.15 0.55 0.40", xyaxes="-0.97 0.24 0 -0.14 -0.56 0.82")
-    sub(names["camera_link"], "geom", type="cylinder", size="0.0043 0.0012", pos="-0.0028 0 0", zaxis="1 0 0",
-        rgba="0.08 0.08 0.1 1", contype="0", conaffinity="0", group="1")                       # the lens (nose)
+    sub(names["camera_link"], "geom", type="cylinder", size="0.0048 0.0012", pos="-0.0028 0 0", zaxis="1 0 0",
+        rgba="0.08 0.08 0.1 1", contype="0", conaffinity="0", group="1")                       # the lens: Evin's eye
+    sub(names["camera_link"], "geom", type="sphere", size="0.0012", pos="-0.0012 0.0018 0.0018",
+        rgba="1 1 1 0.9", contype="0", conaffinity="0", group="1")                             # a glint
     sub(names["camera_link"], "camera", name="head", xyaxes="0 -1 0 0 0 1", fovy="75")
     sub(names["tcp_link"], "site", name="tcp", size="0.003", rgba="1 0.3 0.3 0.6")
 

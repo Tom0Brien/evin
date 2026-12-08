@@ -1,8 +1,8 @@
 # Evin – a cute, general-purpose desk arm (that also keeps your rice cooker on)
 
 Evin is a 4-DOF + gripper desk robot arm built from **5 × Feetech STS3215 12 V bus servos**, 3D-printed
-rounded "box" links with dark side plates, and a rounded pebble head: an **OLED face** (big animated
-eyes), a **USB camera** in the forehead, and a coral **duck bill** that is the gripper. A Raspberry Pi runs everything: vision, skills, watchers and a secure web app with
+rounded "box" links with dark side plates, and a rounded pebble head with one round **camera eye**
+and a coral **duck bill** that is the gripper. A Raspberry Pi runs everything: vision, skills, watchers and a secure web app with
 a live **MuJoCo 3D twin** running in your browser.
 
 ![Evin's head](docs/head_hero.jpg)
@@ -16,8 +16,9 @@ What it does out of the box:
 * **Watchers** – "look at something, act when its state changes". The built-in one watches the rice
   cooker with a small neural-net classifier and, if the switch falls back to WARM by mistake, presses
   it back to COOK (with strict safety limits, below).
-* **Cute** – expressive eyes (happy, focus, surprised, sleepy, sad, love), blinking and glancing; a wave.
-* **Web app** – camera, face, skills, jog, watchers, event log, STOP; and `/twin`, an in-browser
+* **Cute** – a round camera eye, a duck bill that waves hello, and a mood (happy, focus, surprised, sleepy,
+  sad, love) shown as animated eyes on the dashboard.
+* **Web app** – camera, mood, skills, jog, watchers, event log, STOP; and `/twin`, an in-browser
   MuJoCo simulation of the same robot to try things, mirror the real arm, or send a pose to it.
 
 Everything is tested in simulation; the hardware driver is written to the STS3215 protocol but has not
@@ -42,14 +43,13 @@ code/scripts/           setup_servos, calibrate, teach, collect_data, train_clas
 code/aruco_tags_30mm.pdf  print at 100 %: tag 0 = cooker, tag 1 = tray
 ```
 
-## Parts (≈ A$170–190 today, most of it the servos)
+## Parts (≈ A$165–185 today, most of it the servos)
 
 | Part | Qty | Approx. A$ | Notes |
 |---|---|---|---|
 | Feetech **STS3215 12 V** 30 kg·cm bus servo (C001/C018) | 5 | 120–140 | AliExpress / Waveshare (US$17–22 each). Multi-packs sold for SO-ARM100 are cheapest. |
 | Waveshare **Bus Servo Adapter (A)** | 1 | 8 | USB-C to the Pi, 12 V in. Core Electronics / Little Bird stock it. |
 | 12 V ≥ 5 A DC adapter, 5.5×2.1 mm | 1 | 12–15 | Each servo stalls at 2.7 A; they rarely all stall at once. |
-| 0.96" SSD1306 128×64 I²C OLED | 1 | 4 | The face. |
 | 32×32 mm USB camera board (28 mm hole spacing, ~70–80° FOV) | 1 | 8–12 | Any UVC camera that fits the head works. |
 | 6800ZZ bearing 10×19×5 | 3 | 5 (10-pack) | Idle side of shoulder, elbow, wrist. |
 | Screw kit M2 / M2.5 self-tapping / M3 | 1 | 6 | |
@@ -62,7 +62,7 @@ servo prices move a lot, so check before ordering.
 ## The head and gripper
 
 One rounded "pebble" (cream) closed on one side by a dark plate that is also the wrist's bearing cheek.
-The dark face patch holds the 0.96" OLED (eyes) and, in the forehead, the camera lens. The gripper
+The camera lens looks out of a dark round eye patch (the camera board mounts behind it). The gripper
 servo stands upright inside the head; its horn drives the coral lower bill, which wraps under the chin
 and closes up against the fixed upper bill. The hinge is level with the upper bill, so the lower bill
 swings away squarely and blocks are held just in front of the face. Both bills have a 90° groove so a
@@ -83,7 +83,7 @@ re-run it (and `sim/build_urdf.py` so the code and sim use the same numbers). 0.
 ## Build and first run on the Pi
 
 ```bash
-sudo apt install -y python3-opencv python3-numpy python3-smbus2 python3-pil i2c-tools
+sudo apt install -y python3-opencv python3-numpy
 python3 -m venv --system-site-packages ~/evin-venv && . ~/evin-venv/bin/activate
 pip install -r code/requirements-pi.txt
 cd code
@@ -98,7 +98,7 @@ python run_evin.py                  # https://<pi>.local:8443
 ```
 
 Wiring: servos daisy-chain on the bus adapter; adapter USB-C → Pi; 12 V adapter → bus adapter DC jack;
-OLED → Pi I²C (3V3, GND, SDA, SCL); camera USB → Pi. To start on boot:
+camera USB → Pi. To start on boot:
 `sudo cp evin.service /etc/systemd/system/ && sudo systemctl enable --now evin`.
 
 ## Rice cooker watcher
