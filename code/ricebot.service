@@ -1,0 +1,20 @@
+# sudo cp ricebot.service /etc/systemd/system/ && sudo systemctl enable --now ricebot
+# Edit User/paths if your username isn't "pi".
+[Unit]
+Description=RiceBot rice cooker monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/ricebot/code
+ExecStart=/home/pi/ricebot-venv/bin/python run_ricebot.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/pi/ricebot/code
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiceBot</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>RiceBot</h1>
+  <button id="logout" class="ghost">Log out</button>
+</header>
+<main>
+  <section class="cam"><img id="cam" alt="Live wrist camera" src="/stream"></section>
+  <section class="panel">
+    <div class="state" id="state">…</div>
+    <dl>
+      <dt>Mode</dt><dd id="mode">–</dd>
+      <dt>Classifier</dt><dd id="raw">–</dd>
+      <dt>Armed for</dt><dd id="armed">–</dd>
+      <dt>Recoveries</dt><dd id="rec">–</dd>
+      <dt>Joints</dt><dd id="joints">–</dd>
+    </dl>
+    <div class="buttons">
+      <button id="arm">Arm (cook started)</button>
+      <button id="disarm" class="ghost">Disarm</button>
+      <button id="press" class="warn">Press switch now</button>
+    </div>
+    <p class="hint">Arm it right after you start a cook. It only re-presses after an ON→OFF early in the cook, at most twice.</p>
+  </section>
+  <section class="log"><h2>Events</h2><ol id="events"></ol></section>
+</main>
+</body>
+</html>

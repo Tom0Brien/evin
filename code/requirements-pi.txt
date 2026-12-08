@@ -1,0 +1,9 @@
+# On the Raspberry Pi (Raspberry Pi OS Bookworm, 64-bit):
+#   sudo apt install -y python3-opencv python3-smbus2 python3-numpy i2c-tools
+#   python3 -m venv --system-site-packages ~/ricebot-venv && . ~/ricebot-venv/bin/activate
+#   pip install -r requirements-pi.txt
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+smbus2>=0.4
+# opencv-contrib-python-headless   # only if apt's python3-opencv lacks cv2.aruco (it includes it on Bookworm)

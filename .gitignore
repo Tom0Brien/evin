@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+code/config.json
+code/certs/
+code/data/
+code/models/*.onnx
+sim/models/
+best.pt
