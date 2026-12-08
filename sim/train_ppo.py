@@ -4,9 +4,9 @@
     MUJOCO_GL=egl python train_ppo.py --steps 1000000        # ~1 h on a laptop CPU
     python train_ppo.py --eval models/ppo_ricecooker.zip      # success rate over 50 randomised cookers
 
-The default robot code uses the analytic IK press (ricebot/press.py), which works out of the
-box. This learned policy is the optional upgrade path: it closes the loop on the tag features
-every 0.1 s, so it tolerates calibration error and copes with levers that need a slide/hook motion.
+The default robot code uses the analytic press (evin/skills.py press_switch), which works out of
+the box. This learned policy is the optional upgrade path: it closes the loop on the head-camera
+tag features every 0.1 s, so it tolerates calibration error and levers that need a slide/hook.
 Export with --export to get an ONNX policy that the Pi can run with OpenCV (no PyTorch).
 """
 import argparse, os
@@ -58,7 +58,7 @@ def export(path):
             return self.p.action_net(self.p.mlp_extractor.forward_actor(self.p.features_extractor(x)))
     a = Actor(model.policy).eval()
     out = path.replace(".zip", ".onnx")
-    torch.onnx.export(a, torch.zeros(1, 13), out, input_names=["obs"], output_names=["action"], dynamo=False)
+    torch.onnx.export(a, torch.zeros(1, 14), out, input_names=["obs"], output_names=["action"], dynamo=False)
     print("exported", out)
 
 if __name__ == "__main__":
@@ -67,9 +67,10 @@ if __name__ == "__main__":
     ap.add_argument("--envs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--out", default=os.path.join(HERE, "models", "ppo_ricecooker.zip"))
     ap.add_argument("--eval"); ap.add_argument("--export")
+    ap.add_argument("--episodes", type=int, default=50)
     a = ap.parse_args()
     if a.eval:
-        evaluate(a.eval)
+        evaluate(a.eval, a.episodes)
     elif a.export:
         export(a.export)
     else:

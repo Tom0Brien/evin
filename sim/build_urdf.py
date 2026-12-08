@@ -1,13 +1,13 @@
 """
-Builds robot/ricebot.urdf (+ meshes) from the CAD script.
+Builds robot/evin.urdf (+ meshes) from cad/arm_cad.py, and code/evin/geometry.json with the
+constants the robot code and the web app's in-browser kinematics use.
 The URDF loads directly in MuJoCo (mujoco.MjModel.from_xml_path) thanks to the
-<mujoco><compiler .../></mujoco> extension block, and in ROS / PyBullet too.
+<mujoco><compiler/></mujoco> block, and works in ROS / PyBullet too.
 
     python build_urdf.py
 """
-import os, sys
+import json, os, sys
 import numpy as np
-import trimesh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "cad"))
@@ -17,128 +17,135 @@ OUT = os.path.join(HERE, "robot")
 MESH = os.path.join(OUT, "meshes")
 os.makedirs(MESH, exist_ok=True)
 
-PLA_EFFECTIVE = 0.75e-3   # g/mm^3  (PLA 1.24 g/cm3 at ~3 walls + 20 % infill)
-SERVO_MASS = 55.0         # g
-CAM_MASS = 60.0           # g (J.Burrows CM100 class clip-on webcam, approx.)
+PLA = 0.45e-3          # g/mm^3: chunky parts printed with 3 walls + 15 % gyroid infill
+SERVO_G = 55.0         # STS3215
 
-# ---- geometry in mm, derived from the CAD parameters
-BASE_LIFT = -(C.FLOOR_TOP - 4)                 # table -> base CAD origin (36)
-TT_Z = BASE_LIFT + C.TT_UNDER                  # base_link -> turntable underside (50.5)
-SH_Y = C.TOWER_Y0 + C.TOP_ABOVE_TAB + C.HORN_STACK - C.HORN_DEPTH   # arm back face (19.5)
-SH_Z = C.SH_Z                                  # 51
-EL_Z = C.TOP_ABOVE_TAB + C.HORN_STACK - C.HORN_DEPTH                # forearm back face (14.5)
-TOOL = (C.L2 + C.FINGER_LEN, 0.0, C.PLATE_T / 2)                     # finger tip in forearm frame
-CAM = (C.L2 + 8.0, 0.0, C.END_H + 14.0)                              # approx lens position
+GX, GZ = C.GRIP_AX
+TCP = (93.0, 0.0, C.BEAK_Z - 16.0)                 # a 24 mm block, 4 mm clear of the fixed beak while approaching
+CAM = (C.HEAD_X1 + 1.0, 0.0, C.CAM_Z)
+FACE = (C.HEAD_X1, 0.0, C.OLED_Z)
 
-# servo / camera boxes: (centre xyz, size xyz, mass) in each link frame (mm, g)
+def servo_box_link(L):      # servo body in a link frame (axis at x = L, body toward -x)
+    return ((L - (C.S_L / 2 - C.S_OFF), 0.0, 0.0), (C.S_L, C.S_H, C.S_W), SERVO_G)
+
 BOXES = {
-    "base_link": [((C.BODY_XC, 0, BASE_LIFT - C.TAB_TOP + C.SERVO_H / 2), (C.SERVO_L, C.SERVO_W, C.SERVO_H), SERVO_MASS)],
-    "turntable_link": [((0, C.TOWER_Y0 - C.TAB_TOP + C.SERVO_H / 2, SH_Z + C.BODY_XC), (C.SERVO_W, C.SERVO_H, C.SERVO_L), SERVO_MASS)],
-    "upper_arm_link": [((C.L1 + C.BODY_XC, 0, -C.TAB_TOP + C.SERVO_H / 2), (C.SERVO_L, C.SERVO_W, C.SERVO_H), SERVO_MASS)],
-    "forearm_link": [((C.L2, 0, C.END_H + 15), (25, 65, 30), CAM_MASS)],
+    "base_link": [((-(C.S_L / 2 - C.S_OFF), 0, C.BASE_FACE - C.S_H / 2), (C.S_L, C.S_W, C.S_H), SERVO_G)],
+    "turntable_link": [((0, 0, C.SH_Z - (C.S_L / 2 - C.S_OFF)), (C.S_W, C.S_H, C.S_L), SERVO_G)],
+    "upper_arm_link": [servo_box_link(C.L1)],
+    "forearm_link": [servo_box_link(C.L2)],
+    "head_link": [((GX + (C.S_L / 2 - C.S_OFF), 0, GZ), (C.S_L, C.S_H, C.S_W), SERVO_G),
+                  ((C.HEAD_X1 - 9, 0, C.CAM_Z), (5, 32, 32), 20.0),
+                  ((C.HEAD_X1 - 5, 0, C.OLED_Z), (3, 27, 27), 8.0)],
+    "jaw_link": [],
+}
+# simple collision primitives where a convex hull would be wrong (head + beak + jaw)
+PRIM = {
+    "head_link": [(((C.HEAD_X0 + C.HEAD_X1) / 2, 0, (C.HEAD_Z0 + C.HEAD_Z1) / 2), (C.HEAD_X1 - C.HEAD_X0, 2 * C.HEAD_Y, C.HEAD_Z1 - C.HEAD_Z0)),
+                  (((C.BEAK_X0 + C.BEAK_X1) / 2, 0, C.BEAK_Z + 4.5), (C.BEAK_X1 - C.BEAK_X0, 40, 9)),
+                  ((GX + (C.S_L - 2 * C.S_OFF) / 2, 1.0, (GZ - C.S_W / 2 - 3.5 + C.HEAD_Z0) / 2),
+                   (C.S_L + 8, 34.5, C.HEAD_Z0 - (GZ - C.S_W / 2 - 3.5)))],
+    "jaw_link": [((C.JAW_TIP_X - GX - 7, 2.4, C.BEAK_Z - 6.5 - GZ), (22, 44.7, 12)),
+                 (((C.JAW_TIP_X - GX - 14) / 2, 21.75, C.BEAK_Z - 6.5 - GZ), (C.JAW_TIP_X - GX - 14, 6, 16))],
 }
 
-def part_mesh(fn, lift=0.0):
-    m = C.to_trimesh(fn())
-    m.apply_translation([0, 0, lift])
-    return m
+def f(v):
+    return " ".join(f"{x:.6g}" for x in v)
 
 def inertial(mesh, boxes):
-    """Combine printed part (uniform density) with servo/camera boxes. Returns kg, m, kg m^2."""
-    parts = []
-    mesh.density = PLA_EFFECTIVE
-    parts.append((mesh.mass, mesh.center_mass, mesh.moment_inertia))
+    mesh.density = PLA
+    parts = [(mesh.mass, mesh.center_mass, mesh.moment_inertia)]
     for c, s, m in boxes:
         sx, sy, sz = s
-        I = m / 12 * np.diag([sy**2 + sz**2, sx**2 + sz**2, sx**2 + sy**2])
-        parts.append((m, np.array(c, float), I))
+        parts.append((m, np.array(c, float), m / 12 * np.diag([sy**2 + sz**2, sx**2 + sz**2, sx**2 + sy**2])))
     M = sum(p[0] for p in parts)
     com = sum(p[0] * p[1] for p in parts) / M
     I = np.zeros((3, 3))
     for m, c, Ic in parts:
         d = c - com
         I += Ic + m * (np.dot(d, d) * np.eye(3) - np.outer(d, d))
-    return M / 1000, com / 1000, I * 1e-9   # g->kg, mm->m, g mm^2 -> kg m^2
+    return M / 1000, com / 1000, I * 1e-9
 
-def f(v):
-    return " ".join(f"{x:.6g}" for x in v)
-
-def link_xml(name, stl, mesh, boxes, rgba):
-    M, com, I = inertial(mesh, boxes)
-    vis_boxes = "".join(
-        f"""
-    <visual><origin xyz="{f(np.array(c)/1000)}"/><geometry><box size="{f(np.array(s)/1000)}"/></geometry>
-      <material name="servo"/></visual>
-    <collision><origin xyz="{f(np.array(c)/1000)}"/><geometry><box size="{f(np.array(s)/1000)}"/></geometry></collision>"""
-        for c, s, _ in boxes)
+def link_xml(name, meshes):
+    import trimesh
+    M, com, I = inertial(trimesh.util.concatenate([m for _, m, _ in meshes]), BOXES[name])
+    x = ""
+    for stl, _, col in meshes:
+        x += f'\n    <visual><geometry><mesh filename="{stl}" scale="0.001 0.001 0.001"/></geometry><material name="{col}"/></visual>'
+        if name not in PRIM:
+            x += f'\n    <collision><geometry><mesh filename="{stl}" scale="0.001 0.001 0.001"/></geometry></collision>'
+    for c, s in PRIM.get(name, []):
+        x += f'\n    <collision><origin xyz="{f(np.array(c)/1000)}"/><geometry><box size="{f(np.array(s)/1000)}"/></geometry></collision>'
     return f"""
   <link name="{name}">
-    <inertial>
-      <origin xyz="{f(com)}"/>
-      <mass value="{M:.5f}"/>
-      <inertia ixx="{I[0,0]:.4e}" ixy="{I[0,1]:.4e}" ixz="{I[0,2]:.4e}" iyy="{I[1,1]:.4e}" iyz="{I[1,2]:.4e}" izz="{I[2,2]:.4e}"/>
-    </inertial>
-    <visual><geometry><mesh filename="{stl}" scale="0.001 0.001 0.001"/></geometry>
-      <material name="{rgba[0]}"><color rgba="{rgba[1]}"/></material></visual>
-    <collision><geometry><mesh filename="{stl}" scale="0.001 0.001 0.001"/></geometry></collision>{vis_boxes}
+    <inertial><origin xyz="{f(com)}"/><mass value="{M:.5f}"/>
+      <inertia ixx="{I[0,0]:.4e}" ixy="{I[0,1]:.4e}" ixz="{I[0,2]:.4e}" iyy="{I[1,1]:.4e}" iyz="{I[1,2]:.4e}" izz="{I[2,2]:.4e}"/></inertial>{x}
   </link>"""
 
-# servo: MG996R ~9.4 kg.cm at 5 V -> 0.92 N m ; 0.19 s/60deg -> 5.5 rad/s
-def joint_xml(name, parent, child, xyz, rpy, axis, lo, hi):
+def joint_xml(name, parent, child, xyz, axis, lo, hi):
+    # STS3215 12 V: 30 kg.cm stall (2.9 N m), 10 kg.cm rated (0.98 N m), ~4.7 rad/s no load
     return f"""
-  <joint name="{name}" type="revolute">
-    <parent link="{parent}"/><child link="{child}"/>
-    <origin xyz="{f(np.array(xyz)/1000)}" rpy="{f(rpy)}"/>
-    <axis xyz="{f(axis)}"/>
-    <limit lower="{lo:.4f}" upper="{hi:.4f}" effort="0.92" velocity="5.5"/>
-    <dynamics damping="0.05" friction="0.02"/>
+  <joint name="{name}" type="revolute"><parent link="{parent}"/><child link="{child}"/>
+    <origin xyz="{f(np.array(xyz)/1000)}"/><axis xyz="{f(axis)}"/>
+    <limit lower="{lo:.4f}" upper="{hi:.4f}" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
   </joint>"""
 
+def fixed_xml(name, parent, xyz):
+    return f"""
+  <link name="{name}"/>
+  <joint name="{name}_fixed" type="fixed"><parent link="{parent}"/><child link="{name}"/><origin xyz="{f(np.array(xyz)/1000)}"/></joint>"""
+
+LIMITS = {"base_yaw": (-150, 150), "shoulder_pitch": (-20, 180), "elbow_pitch": (-150, 150),
+          "wrist_pitch": (-120, 120), "gripper": (-2, 40)}
+
 def build():
-    meshes = {
-        "base_link": ("base.stl", part_mesh(C.make_base, BASE_LIFT)),
-        "turntable_link": ("turntable_tower.stl", part_mesh(C.make_turntable)),
-        "upper_arm_link": ("upper_arm.stl", part_mesh(C.make_upper_arm)),
-        "forearm_link": ("forearm_camera_finger.stl", part_mesh(C.make_forearm)),
+    raw = {}
+    for name, (fn, _, col) in C.PARTS.items():
+        if name == "fit_test":
+            continue
+        m = C.to_trimesh(fn())
+        m.export(os.path.join(MESH, f"{name}.stl"))
+        raw[name] = (f"{name}.stl", m, col)
+    for old in os.listdir(MESH):
+        if old[:-4] not in raw:
+            os.remove(os.path.join(MESH, old))
+    links = {
+        "base_link": [raw["base"]],
+        "turntable_link": [raw["turntable"], raw["shoulder_lid"]],
+        "upper_arm_link": [raw["upper_arm"], raw["upper_plate"], raw["elbow_lid"]],
+        "forearm_link": [raw["forearm"], raw["fore_plate"], raw["wrist_lid"]],
+        "head_link": [raw["head"], raw["head_plate"], raw["chin_lid"], raw["faceplate"]],
+        "jaw_link": [raw["jaw"]],
     }
-    colours = {"base_link": ("grey", "0.35 0.35 0.38 1"), "turntable_link": ("orange", "0.95 0.55 0.15 1"),
-               "upper_arm_link": ("orange", "0.95 0.55 0.15 1"), "forearm_link": ("orange", "0.95 0.55 0.15 1")}
-    for name, (stl, m) in meshes.items():
-        m.export(os.path.join(MESH, stl))
-
-    links = "".join(link_xml(n, s, m, BOXES[n], colours[n]) for n, (s, m) in meshes.items())
-    rad = np.radians
-    joints = (
-        joint_xml("base_yaw", "base_link", "turntable_link", (0, 0, TT_Z), (0, 0, 0), (0, 0, 1), rad(-90), rad(90))
-        # child frame = arm CAD frame: rotate -90 deg about x so the arm plate lies in the x-z plane.
-        # axis 0 0 -1 in that frame = rotation about world -y  ->  +q raises the arm.
-        + joint_xml("shoulder_pitch", "turntable_link", "upper_arm_link", (0, SH_Y, SH_Z), (-np.pi / 2, 0, 0), (0, 0, -1), rad(-20), rad(160))
-        + joint_xml("elbow_pitch", "upper_arm_link", "forearm_link", (C.L1, 0, EL_Z), (0, 0, 0), (0, 0, -1), rad(-150), rad(30))
-    )
-    fixed = f"""
-  <link name="tool_link"/>
-  <joint name="tool_fixed" type="fixed"><parent link="forearm_link"/><child link="tool_link"/>
-    <origin xyz="{f(np.array(TOOL)/1000)}"/></joint>
-  <link name="camera_link"/>
-  <joint name="camera_fixed" type="fixed"><parent link="forearm_link"/><child link="camera_link"/>
-    <origin xyz="{f(np.array(CAM)/1000)}"/></joint>"""
-
+    body = "".join(link_xml(n, ms) for n, ms in links.items())
+    r = np.radians
+    L = {k: (r(a), r(b)) for k, (a, b) in LIMITS.items()}
+    up = (0, -1, 0)                          # + raises, for every pitch joint
+    joints = (joint_xml("base_yaw", "base_link", "turntable_link", (0, 0, C.TT_UNDER), (0, 0, 1), *L["base_yaw"])
+              + joint_xml("shoulder_pitch", "turntable_link", "upper_arm_link", (0, 0, C.SH_Z), up, *L["shoulder_pitch"])
+              + joint_xml("elbow_pitch", "upper_arm_link", "forearm_link", (C.L1, 0, 0), up, *L["elbow_pitch"])
+              + joint_xml("wrist_pitch", "forearm_link", "head_link", (C.L2, 0, 0), up, *L["wrist_pitch"])
+              + joint_xml("gripper", "head_link", "jaw_link", (GX, 0, GZ), (0, 1, 0), *L["gripper"]))
+    fixed = fixed_xml("tcp_link", "head_link", TCP) + fixed_xml("camera_link", "head_link", CAM) + fixed_xml("face_link", "head_link", FACE)
     urdf = f"""<?xml version="1.0"?>
-<!-- RiceBot 3-DOF arm. Generated by sim/build_urdf.py - edit cad/arm_cad.py, not this file. -->
-<robot name="ricebot">
-  <mujoco>
-    <compiler meshdir="meshes/" balanceinertia="true" discardvisual="false" fusestatic="false" strippath="false"/>
-  </mujoco>
-  <material name="servo"><color rgba="0.1 0.1 0.12 1"/></material>
-{links}{joints}{fixed}
+<!-- Evin v3: cute 4-DOF desk arm + beak gripper, 5 x Feetech STS3215. Generated by sim/build_urdf.py -->
+<robot name="evin">
+  <mujoco><compiler meshdir="meshes/" balanceinertia="true" discardvisual="false" fusestatic="false" strippath="false"/></mujoco>
+  <material name="cream"><color rgba="0.97 0.93 0.86 1"/></material>
+  <material name="coral"><color rgba="0.97 0.52 0.43 1"/></material>
+  <material name="ink"><color rgba="0.17 0.18 0.23 1"/></material>
+  <material name="servo"><color rgba="0.12 0.12 0.14 1"/></material>
+{body}{joints}{fixed}
 </robot>
 """
-    path = os.path.join(OUT, "ricebot.urdf")
-    open(path, "w").write(urdf.replace('filename="', 'filename="'))
-    print("wrote", path)
-    # constants the controller/IK uses (mm)
-    print(f"shoulder height above table: {TT_Z + SH_Z:.1f} mm, lateral plane offset of tool: {SH_Y + EL_Z + TOOL[2]:.1f} mm")
-    print(f"L1={C.L1} mm, tool length from elbow={TOOL[0]:.1f} mm")
+    path = os.path.join(OUT, "evin.urdf")
+    open(path, "w").write(urdf)
+    geom = {"units": "m", "joints": list(LIMITS), "limits_deg": LIMITS,
+            "BASE_Z": C.TT_UNDER / 1000, "SH_Z": C.SH_Z / 1000, "L1": C.L1 / 1000, "L2": C.L2 / 1000,
+            "TCP": [v / 1000 for v in TCP], "CAM": [v / 1000 for v in CAM], "FACE": [v / 1000 for v in FACE],
+            "GRIP_CLOSED_RAD": float(np.radians(-1)), "GRIP_OPEN_RAD": float(np.radians(38))}
+    gp = os.path.normpath(os.path.join(HERE, "..", "code", "evin", "geometry.json"))
+    json.dump(geom, open(gp, "w"), indent=2)
+    print("wrote", path, "and", gp, f"| shoulder height {C.TT_UNDER + C.SH_Z:.1f} mm")
     return path
 
 if __name__ == "__main__":

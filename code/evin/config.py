@@ -1,0 +1,73 @@
+"""Settings live in code/config.json (created from these defaults; chmod 600)."""
+import copy, json, os
+
+PATH = os.environ.get("EVIN_CONFIG", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.json"))
+
+DEFAULTS = {
+    "servos": {
+        # STS3215 bus id, encoder count at joint zero, direction (+1/-1), safe limits (deg).
+        # Fill in with scripts/setup_servos.py (ids) and scripts/calibrate.py (zero/sign).
+        "base_yaw":       {"id": 1, "zero": 2048, "sign": 1, "min": -150, "max": 150},
+        "shoulder_pitch": {"id": 2, "zero": 2048, "sign": 1, "min": -15, "max": 175},
+        "elbow_pitch":    {"id": 3, "zero": 2048, "sign": 1, "min": -150, "max": 150},
+        "wrist_pitch":    {"id": 4, "zero": 2048, "sign": 1, "min": -120, "max": 120},
+        "gripper":        {"id": 5, "zero": 2048, "sign": 1, "min": -2, "max": 40, "torque_limit": 350},
+        "port": "/dev/ttyACM0", "baud": 1000000, "acceleration": 40, "max_speed_deg_s": 90,
+    },
+    "camera": {"device": 0, "width": 640, "height": 480,
+               "fx": None, "fy": None, "cx": None, "cy": None, "hfov_deg": 75, "dist": [0, 0, 0, 0, 0],
+               "rotate_display": "none"},
+    "face": {"enabled": True, "i2c_address": 60},
+    "tags": {"dict": "DICT_4X4_50", "size_m": 0.030},
+    "skills": {
+        "survey_pose_deg": [0, 90, -30, -115, 5],
+        "grasp_pitch_deg": -90,
+        "object_height_m": 0.024,       # height of the things you pick (top face is what the camera sees)
+        "grasp_z_m": 0.013,             # TCP height when closing (centre of a 24 mm block)
+        "approach_m": 0.05,
+        "safe_height_m": 0.11,          # travel height between picks
+        "place_lift_m": 0.010,
+        "target_radius_m": 0.035,
+    },
+    "targets": {"tray": {"tag": 1, "offset": [-0.065, 0.0, 0.012]}},
+    "switches": {
+        "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 120, -30, -110, 0],
+                   "pitch_deg": -15, "approach_m": 0.03, "depth_m": 0.022},
+    },
+    "watchers": {
+        # generic "watch a state, act on a change" rules (see evin/watcher.py)
+        "cooker": {"enabled": False, "onnx": "models/cooker_state.onnx", "labels": ["off", "on", "unknown"],
+                   "observe_pose_deg": [96, 120, -30, -110, 0], "trigger": {"from": "on", "to": "off"},
+                   "action": {"skill": "press_switch", "args": {"name": "cooker"}}, "verify_label": "on",
+                   "debounce_s": 4.0, "min_confidence": 0.85, "window_min": 25,
+                   "max_actions": 2, "min_gap_s": 120},
+    },
+    "web": {"host": "0.0.0.0", "port": 8443, "username": "admin", "password_hash": None,
+            "session_secret": None, "certfile": "certs/cert.pem", "keyfile": "certs/key.pem",
+            "notify_url": None},
+}
+
+def _merge(a, b):
+    for k, v in b.items():
+        if isinstance(v, dict) and isinstance(a.get(k), dict):
+            _merge(a[k], v)
+        else:
+            a[k] = v
+    return a
+
+def load(path=PATH):
+    cfg = copy.deepcopy(DEFAULTS)
+    if os.path.exists(path):
+        with open(path) as f:
+            _merge(cfg, json.load(f))
+    return cfg
+
+def save(cfg, path=PATH):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(cfg, f, indent=2)
+    os.replace(tmp, path)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass

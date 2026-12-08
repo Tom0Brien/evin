@@ -1,0 +1,53 @@
+{
+  "units": "m",
+  "joints": [
+    "base_yaw",
+    "shoulder_pitch",
+    "elbow_pitch",
+    "wrist_pitch",
+    "gripper"
+  ],
+  "limits_deg": {
+    "base_yaw": [
+      -150,
+      150
+    ],
+    "shoulder_pitch": [
+      -20,
+      180
+    ],
+    "elbow_pitch": [
+      -150,
+      150
+    ],
+    "wrist_pitch": [
+      -120,
+      120
+    ],
+    "gripper": [
+      -2,
+      40
+    ]
+  },
+  "BASE_Z": 0.042,
+  "SH_Z": 0.0445,
+  "L1": 0.12,
+  "L2": 0.11,
+  "TCP": [
+    0.093,
+    0.0,
+    -0.054
+  ],
+  "CAM": [
+    0.075,
+    0.0,
+    0.009
+  ],
+  "FACE": [
+    0.074,
+    0.0,
+    0.031
+  ],
+  "GRIP_CLOSED_RAD": -0.017453292519943295,
+  "GRIP_OPEN_RAD": 0.6632251157578453
+}

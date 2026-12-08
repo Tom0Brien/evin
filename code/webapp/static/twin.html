@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evin – 3D twin</title>
+<link rel="icon" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/twin.js"></script>
+</head>
+<body class="twin">
+<header>
+  <div class="logo"><img src="/static/favicon.svg" alt="">Evin <span class="chip">3D twin</span></div>
+  <span id="status" class="chip">loading MuJoCo…</span>
+  <span class="grow"></span>
+  <a href="/">Dashboard</a>
+  <button id="stop" class="stop">STOP</button>
+</header>
+<div class="twin-wrap">
+  <div id="view">
+    <div id="loading">Loading the simulation (MuJoCo WebAssembly)…</div>
+    <canvas id="headcam" width="320" height="240"></canvas>
+  </div>
+  <aside class="panel">
+    <section class="card">
+      <h2>Play in the sim</h2>
+      <div class="row">
+        <button id="b-home">Home</button>
+        <button id="b-wave">Wave</button>
+        <button id="b-tidy" class="primary">Tidy up</button>
+        <button id="b-press">Press cooker</button>
+      </div>
+      <div class="row">
+        <button id="b-trip">Trip cooker</button>
+        <button id="b-shuffle">Shuffle cubes</button>
+        <button id="b-reset">Reset</button>
+      </div>
+      <div class="row cooker"><span id="cook-dot" class="dot off"></span><span id="cook-txt">cooker: WARM</span></div>
+      <p class="hint">Click a cube to pick it up, then click the desk or tray to put it down. Drag to orbit, scroll to zoom.</p>
+    </section>
+    <section class="card">
+      <h2>Joints</h2>
+      <div class="jog" id="jog"></div>
+    </section>
+    <section class="card">
+      <h2>Real Evin</h2>
+      <div class="row">
+        <button id="b-mirror">Mirror Evin: off</button>
+        <button id="b-send">Send this pose to Evin</button>
+      </div>
+      <p class="hint">Mirror makes the twin follow the robot live. Send moves the robot (speed-limited) to the twin's pose – try poses here first.</p>
+    </section>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+</body>
+</html>

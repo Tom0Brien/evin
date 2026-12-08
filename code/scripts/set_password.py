@@ -4,7 +4,7 @@
 """
 import getpass, os, secrets, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from ricebot import config
+from evin import config
 from webapp.app import hash_password
 
 cfg = config.load()

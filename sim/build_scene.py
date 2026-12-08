@@ -1,9 +1,11 @@
 """
-Builds sim/scene.xml: the URDF robot + position-servo actuators + wrist camera
-+ a rice cooker with a latching COOK lever, an indicator light and an ArUco tag.
+Builds sim/scene.xml: Evin (from robot/evin.urdf) + servo actuators + head camera, on a desk
+with three cubes, a tray marked with an ArUco tag, and a rice cooker whose COOK lever latches.
 
     python build_urdf.py && python build_scene.py
-    python -m mujoco.viewer --mjcf=scene.xml        # look at it (desktop)
+    python -m mujoco.viewer --mjcf=scene.xml
+The same scene.xml (plus robot/meshes and robot/*.png) is what the web app loads into
+MuJoCo-WASM in the browser.
 """
 import os
 import xml.etree.ElementTree as ET
@@ -12,117 +14,136 @@ import mujoco
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-URDF = os.path.join(HERE, "robot", "ricebot.urdf")
+URDF = os.path.join(HERE, "robot", "evin.urdf")
 
-# ---- cooker layout (metres, world frame; robot base axis at origin, x forward)
-COOKER_FRONT_X = 0.200      # front face of the cooker
-TOOL_PLANE_Y = 0.037        # lateral plane the finger moves in when base yaw = 0
-LEVER_PIVOT = (COOKER_FRONT_X, TOOL_PLANE_Y, 0.105)
-LEVER_LEN = 0.030           # sticks out toward the robot
-LEVER_UP = np.radians(18)   # rest angle (tip raised) = OFF / WARM
-LEVER_DOWN = np.radians(-12)
-LATCH_AT = np.radians(-8)   # pushing past this latches the cooker ON
-MARKER_SIZE = 0.030         # printed ArUco side length (black square), metres
-MARKER_ID = 0
-MARKER_POS = (COOKER_FRONT_X - 0.0005, TOOL_PLANE_Y + 0.045, 0.150)
+CUBE = 0.024
+CUBES = {"red": ((0.150, 0.050), "0.93 0.33 0.33 1"), "yellow": ((0.105, 0.105), "0.98 0.80 0.25 1"),
+         "teal": ((0.160, -0.030), "0.25 0.72 0.70 1")}
+TRAY_POS = (0.120, -0.120)          # tray centre on the desk
+TRAY_TAG_ID = 1
+COOKER_POS = (-0.03, 0.255)          # cooker centre; it is turned so its front faces the robot     # front of the cooker faces the robot
+LEVER_UP, LEVER_DOWN, LATCH_AT = np.radians(18), np.radians(-12), np.radians(-8)
+TAG_SIZE = 0.030                    # black square of the printed tags (m)
+COOKER_TAG_ID = 0
 
-def make_marker_png(path, px=240):
+JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "gripper")
+HOME = np.radians([0, 95, -120, -40, 0])
+
+def tag_png(path, tag_id, px=240):
     d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
-    img = cv2.aruco.generateImageMarker(d, MARKER_ID, px)
-    cv2.imwrite(path, img)
+    cv2.imwrite(path, cv2.aruco.generateImageMarker(d, tag_id, px))
+
+def sub(parent, tag, **kw):
+    return ET.SubElement(parent, tag, {k: str(v) for k, v in kw.items()})
 
 def build(out="scene.xml"):
     m = mujoco.MjModel.from_xml_path(URDF)
     tmp = os.path.join(HERE, "robot", "_robot_mjcf.xml")
     mujoco.mj_saveLastXML(tmp, m)
     root = ET.parse(tmp).getroot()
-    root.set("model", "ricebot_scene")
     os.remove(tmp)
-    make_marker_png(os.path.join(HERE, "robot", "aruco_0.png"))
+    root.set("model", "evin_desk")
+    for i in (COOKER_TAG_ID, TRAY_TAG_ID):
+        tag_png(os.path.join(HERE, "robot", f"tag{i}.png"), i)
 
     comp = root.find("compiler")
-    comp.set("meshdir", "robot/meshes/")
-    comp.set("texturedir", "robot/")
-    ET.SubElement(root, "option", timestep="0.002", integrator="implicitfast")
-    vis = ET.SubElement(root, "visual")
-    ET.SubElement(vis, "global", offwidth="1280", offheight="960")
-    ET.SubElement(vis, "headlight", ambient="0.4 0.4 0.4", diffuse="0.6 0.6 0.6")
+    comp.set("meshdir", "robot/meshes/"); comp.set("texturedir", "robot/")
+    sub(root, "option", timestep="0.002", integrator="implicitfast", cone="elliptic", impratio="10")
+    vis = sub(root, "visual")
+    sub(vis, "global", offwidth="1280", offheight="960")
+    sub(vis, "headlight", ambient="0.35 0.35 0.35", diffuse="0.35 0.35 0.35", specular="0 0 0")
+    sub(vis, "quality", shadowsize="4096")
 
     asset = root.find("asset")
-    ET.SubElement(asset, "texture", name="aruco", type="2d", file="aruco_0.png")
-    ET.SubElement(asset, "material", name="aruco", texture="aruco", texuniform="false")
-    ET.SubElement(asset, "texture", name="grid", type="2d", builtin="checker", width="256", height="256",
-                  rgb1="0.82 0.78 0.72", rgb2="0.75 0.71 0.65")
-    ET.SubElement(asset, "material", name="bench", texture="grid", texrepeat="8 8")
+    for i in (COOKER_TAG_ID, TRAY_TAG_ID):
+        sub(asset, "texture", name=f"tag{i}", type="2d", file=f"tag{i}.png")
+        sub(asset, "material", name=f"tag{i}", texture=f"tag{i}")
+    sub(asset, "texture", name="desk", type="2d", builtin="checker", width=256, height=256,
+        rgb1="0.86 0.80 0.72", rgb2="0.82 0.76 0.68")
+    sub(asset, "material", name="desk", texture="desk", texrepeat="10 10", reflectance="0")
 
-    # robot geoms: collide with world/cooker but not with each other
     wb = root.find("worldbody")
-    for g in wb.iter("geom"):
-        g.set("contype", "2"); g.set("conaffinity", "0")
-    # floor, light
-    wb.insert(0, ET.Element("geom", name="bench", type="plane", size="1 1 0.01", material="bench",
-                            contype="1", conaffinity="3"))
-    wb.insert(0, ET.Element("light", pos="0.3 -0.4 0.8", dir="-0.2 0.5 -1", diffuse="0.7 0.7 0.7"))
-    ET.SubElement(wb, "camera", name="overview", pos="0.55 -0.55 0.45", xyaxes="0.7 0.7 0 -0.35 0.35 0.87")
-
-    # wrist camera + finger contact sphere on the forearm
-    fore = next(b for b in wb.iter("body") if b.get("name") == "forearm_link")
-    tool = next(b for b in wb.iter("body") if b.get("name") == "tool_link")
-    camb = next(b for b in wb.iter("body") if b.get("name") == "camera_link")
-    ET.SubElement(camb, "camera", name="wrist", xyaxes="0 -1 0 0 0 1", fovy="50")
-    ET.SubElement(tool, "geom", name="finger_tip", type="sphere", size="0.006", rgba="0.9 0.2 0.2 1",
-                  contype="2", conaffinity="0", friction="0.8 0.005 0.0001")
-    ET.SubElement(tool, "site", name="tool", size="0.003")
-
-    # ---- rice cooker
-    ck = ET.SubElement(wb, "body", name="cooker", pos=f"{COOKER_FRONT_X + 0.11} {TOOL_PLANE_Y + 0.03} 0")
-    ET.SubElement(ck, "geom", name="cooker_body", type="cylinder", size="0.11 0.095", pos="0 0 0.095",
-                  rgba="0.93 0.93 0.9 1", contype="1", conaffinity="3")
-    ET.SubElement(ck, "geom", name="cooker_lid", type="cylinder", size="0.105 0.02", pos="0 0 0.205",
-                  rgba="0.75 0.75 0.78 1", contype="1", conaffinity="3")
-    # flat front panel so the lever and tag sit on a plane
-    ET.SubElement(ck, "geom", name="panel", type="box", size="0.004 0.06 0.06", pos="-0.106 -0.03 0.11",
-                  rgba="0.15 0.15 0.17 1", contype="1", conaffinity="3")
-    px, py, pz = LEVER_PIVOT
-    lever = ET.SubElement(wb, "body", name="lever", pos=f"{px - 0.003} {py} {pz}")
-    ET.SubElement(lever, "joint", name="lever_hinge", type="hinge", axis="0 1 0",
-                  range=f"{LEVER_DOWN:.4f} {LEVER_UP:.4f}", limited="true", stiffness="0.2",
-                  springref=f"{LEVER_UP:.4f}", damping="0.002", ref="0")
-    ET.SubElement(lever, "geom", name="lever_geom", type="box", size=f"{LEVER_LEN/2} 0.012 0.004",
-                  pos=f"{-LEVER_LEN/2} 0 0", rgba="0.85 0.1 0.1 1", mass="0.01", contype="1", conaffinity="3")
-    ET.SubElement(lever, "site", name="lever_tip", pos=f"{-LEVER_LEN + 0.004} 0 0.004", size="0.003")
-    # indicator lights (rgba switched by the env: red=COOK, amber=WARM)
-    ET.SubElement(wb, "geom", name="light_cook", type="sphere", size="0.004",
-                  pos=f"{COOKER_FRONT_X - 0.002} {py - 0.03} {pz + 0.025}", rgba="0.3 0.05 0.05 1", contype="0", conaffinity="0")
-    ET.SubElement(wb, "geom", name="light_warm", type="sphere", size="0.004",
-                  pos=f"{COOKER_FRONT_X - 0.002} {py - 0.03} {pz + 0.040}", rgba="1 0.7 0.1 1", contype="0", conaffinity="0")
-    # ArUco tag: thin box, textured face pointing -x (toward the robot)
-    mx, my, mz = MARKER_POS
-    full = MARKER_SIZE * 240 / 240  # generateImageMarker image = black square incl. 1-bit border
-    tag = ET.SubElement(wb, "body", name="aruco_tag", pos=f"{mx} {my} {mz}", xyaxes="0 -1 0 0 0 1")
-    ET.SubElement(tag, "geom", name="aruco_white", type="box", size=f"{full/2 + 0.006} {full/2 + 0.006} 0.0004",
-                  pos="0 0 -0.0004", rgba="1 1 1 1", contype="0", conaffinity="0")
-    ET.SubElement(tag, "geom", name="aruco_geom", type="box", size=f"{full/2} {full/2} 0.0005",
-                  material="aruco", contype="0", conaffinity="0")
-
-    # hobby servos: big reflected gear inertia + stiff position loop + limited torque
+    names = {b.get("name"): b for b in wb.iter("body")}
+    # robot: collide with the world but not itself; the gripper jaws get grippy friction
+    for b in wb.iter("body"):
+        for g in b.findall("geom"):
+            visual = g.get("contype") == "0" and g.get("conaffinity") == "0"
+            if visual:
+                g.set("group", "1")
+                continue
+            # collision geom: invisible, collides with the world but not with the robot itself
+            g.set("contype", "2"); g.set("conaffinity", "0"); g.set("group", "3"); g.set("rgba", "0.5 0.5 0.5 0")
+            if b.get("name") in ("jaw_link", "head_link") and g.get("type") == "box":
+                g.set("friction", "1.2 0.01 0.001"); g.set("condim", "4")
+    # friendly eyes on the faceplate (the real ones are animated on the OLED)
+    hb = names["face_link"]
+    for dy in (-0.0065, 0.0065):
+        sub(hb, "geom", type="ellipsoid", size="0.0008 0.0032 0.0045", pos=f"0.0004 {dy} 0", rgba="0.75 0.95 1 1",
+            contype="0", conaffinity="0", group="1")
     for j in wb.iter("joint"):
-        if j.get("name") in ("base_yaw", "shoulder_pitch", "elbow_pitch"):
-            j.set("armature", "0.002")
-    # ---- actuators
-    act = ET.SubElement(root, "actuator")
-    for j in ("base_yaw", "shoulder_pitch", "elbow_pitch"):
-        ET.SubElement(act, "position", name=j, joint=j, kp="30", kv="0.5",
-                      forcerange="-0.92 0.92", forcelimited="true", ctrlrange="-2.7 2.8", ctrllimited="true")
-    sen = ET.SubElement(root, "sensor")
-    ET.SubElement(sen, "jointpos", name="lever_angle", joint="lever_hinge")
-    ET.SubElement(sen, "framepos", name="tool_pos", objtype="site", objname="tool")
+        j.set("armature", "0.01")      # 345:1 gearbox -> large reflected rotor inertia
+    wb.insert(0, ET.Element("geom", name="desk", type="plane", size="1 1 0.01", material="desk", contype="1", conaffinity="3"))
+    wb.insert(0, ET.Element("light", pos="0.3 -0.3 0.9", dir="-0.25 0.3 -1", diffuse="0.45 0.45 0.45", specular="0.1 0.1 0.1", castshadow="true"))
+    sub(wb, "camera", name="overview", pos="0.15 0.55 0.40", xyaxes="-0.97 0.24 0 -0.14 -0.56 0.82")
+    sub(names["camera_link"], "camera", name="head", xyaxes="0 -1 0 0 0 1", fovy="75")
+    sub(names["tcp_link"], "site", name="tcp", size="0.003", rgba="1 0.3 0.3 0.6")
 
+    # ---- cubes
+    for n, ((x, y), rgba) in CUBES.items():
+        b = sub(wb, "body", name=f"cube_{n}", pos=f"{x} {y} {CUBE/2}")
+        sub(b, "freejoint", name=f"cube_{n}")
+        sub(b, "geom", type="box", size=f"{CUBE/2} {CUBE/2} {CUBE/2}", rgba=rgba, mass="0.012",
+            friction="1.2 0.01 0.001", condim="4", contype="1", conaffinity="3")
+    # ---- tray with a tag beside it
+    tx, ty = TRAY_POS
+    tray = sub(wb, "body", name="tray", pos=f"{tx} {ty} 0")
+    sub(tray, "geom", type="box", size="0.04 0.04 0.002", pos="0 0 0.002", rgba="0.55 0.75 0.95 1", contype="1", conaffinity="3")
+    for sx, sy, hx, hy in ((1, 0, 0.003, 0.04), (-1, 0, 0.003, 0.04), (0, 1, 0.04, 0.003), (0, -1, 0.04, 0.003)):
+        sub(tray, "geom", type="box", size=f"{hx} {hy} 0.008", pos=f"{sx*0.04} {sy*0.04} 0.008", rgba="0.45 0.65 0.9 1",
+            contype="1", conaffinity="3")
+    sub(tray, "geom", name="tray_tag", type="box", size=f"{TAG_SIZE/2} {TAG_SIZE/2} 0.0004", pos="0.065 0 0.0004",
+        material=f"tag{TRAY_TAG_ID}", contype="0", conaffinity="0")
+    sub(tray, "geom", type="box", size=f"{TAG_SIZE/2+0.006} {TAG_SIZE/2+0.006} 0.0003", pos="0.065 0 0.0002",
+        rgba="1 1 1 1", contype="0", conaffinity="0")
+    # ---- rice cooker: body + lever (hinged) + lights + tag, all children so it moves as one
+    cx, cy = COOKER_POS
+    q = np.zeros(4); mujoco.mju_axisAngle2Quat(q, np.array([0, 0, 1.0]), np.arctan2(cy, cx))
+    ck = sub(wb, "body", name="cooker", pos=f"{cx} {cy} 0", quat=" ".join(f"{v:.6f}" for v in q))
+    # cooker frame: +x points AWAY from the robot, front face at x = -0.11
+    sub(ck, "geom", type="cylinder", size="0.11 0.095", pos="0 0 0.095", rgba="0.97 0.96 0.93 1", contype="1", conaffinity="3")
+    sub(ck, "geom", type="cylinder", size="0.105 0.02", pos="0 0 0.205", rgba="0.78 0.80 0.84 1", contype="1", conaffinity="3")
+    sub(ck, "geom", type="box", size="0.004 0.06 0.05", pos="-0.106 0 0.10", rgba="0.18 0.19 0.23 1", contype="1", conaffinity="3")
+    lv = sub(ck, "body", name="lever", pos="-0.113 0.02 0.085")
+    sub(lv, "joint", name="lever_hinge", type="hinge", axis="0 1 0", range=f"{LEVER_DOWN:.4f} {LEVER_UP:.4f}",
+        limited="true", stiffness="0.2", springref=f"{LEVER_UP:.4f}", damping="0.002")
+    sub(lv, "geom", name="lever_geom", type="box", size="0.015 0.012 0.004", pos="-0.015 0 0", rgba="0.92 0.25 0.25 1",
+        mass="0.01", contype="1", conaffinity="3")
+    sub(lv, "site", name="lever_tip", pos="-0.026 0 0.004", size="0.003")
+    sub(ck, "geom", name="light_cook", type="sphere", size="0.004", pos="-0.111 -0.025 0.115", rgba="0.3 0.05 0.05 1", contype="0", conaffinity="0")
+    sub(ck, "geom", name="light_warm", type="sphere", size="0.004", pos="-0.111 -0.025 0.130", rgba="1 0.7 0.1 1", contype="0", conaffinity="0")
+    tagb = sub(ck, "body", name="cooker_tag", pos="-0.1105 0.02 0.128", xyaxes="0 -1 0 0 0 1")
+    sub(tagb, "geom", type="box", size=f"{TAG_SIZE/2+0.005} {TAG_SIZE/2+0.005} 0.0003", pos="0 0 -0.0004", rgba="1 1 1 1", contype="0", conaffinity="0")
+    sub(tagb, "geom", name="cooker_tag_geom", type="box", size=f"{TAG_SIZE/2} {TAG_SIZE/2} 0.0005", material=f"tag{COOKER_TAG_ID}", contype="0", conaffinity="0")
+
+    # ---- actuators: hobby servos = stiff position loops with a torque ceiling
+    act = sub(root, "actuator")
+    for j in JOINTS:
+        grip = j == "gripper"
+        lo, hi = m.jnt_range[m.joint(j).id]
+        # STS3215: 2.9 N m stall; the gripper runs with a 0.5 N m torque limit so it squeezes gently
+        sub(act, "position", name=j, joint=j, kp=3 if grip else 25, kv=0.08 if grip else 0.8,
+            forcerange="-0.5 0.5" if grip else "-2.9 2.9", forcelimited="true",
+            ctrlrange=f"{lo:.4f} {hi:.4f}", ctrllimited="true")
+    kf = sub(root, "keyframe")
+    nq_robot = len(JOINTS)
+    cube_q = " ".join(f"{x} {y} {CUBE/2} 1 0 0 0" for (x, y), _ in CUBES.values())
+    sub(kf, "key", name="home", qpos=" ".join(f"{v:.4f}" for v in HOME) + " " + cube_q + f" {LEVER_UP:.4f}",
+        ctrl=" ".join(f"{v:.4f}" for v in HOME))
     ET.indent(root)
     path = os.path.join(HERE, out)
     ET.ElementTree(root).write(path)
-    mm = mujoco.MjModel.from_xml_path(path)   # validate
-    print(f"wrote {path}: nbody={mm.nbody} nu={mm.nu} ncam={mm.ncam}")
+    mm = mujoco.MjModel.from_xml_path(path)
+    print(f"wrote {path}: nbody={mm.nbody} nq={mm.nq} nu={mm.nu} ncam={mm.ncam}")
     return path
 
 if __name__ == "__main__":

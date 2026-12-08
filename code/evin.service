@@ -1,0 +1,22 @@
+# sudo cp evin.service /etc/systemd/system/ && sudo systemctl enable --now evin
+# Edit User/paths if your username isn't "pi" or the repo isn't at ~/evin.
+[Unit]
+Description=Evin desk robot arm
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+SupplementaryGroups=dialout i2c video
+WorkingDirectory=/home/pi/evin/code
+ExecStart=/home/pi/evin-venv/bin/python run_evin.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/pi/evin/code
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

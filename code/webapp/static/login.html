@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RiceBot – sign in</title>
+<title>Evin – sign in</title>
+<link rel="icon" href="/static/favicon.svg">
 <link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/login.js"></script>
 </head>
 <body class="login">
 <form method="post" action="/login" autocomplete="on">
-  <h1>RiceBot</h1>
+  <svg id="face" class="face"></svg>
+  <h1>Hi, I'm Evin</h1>
   <p class="msg"><!--msg--></p>
-  <label>Username <input name="username" autocomplete="username" required></label>
-  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-  <button type="submit">Sign in</button>
+  <label>Username <input name="username" autocomplete="username" maxlength="64" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+  <button type="submit" class="primary">Sign in</button>
 </form>
 </body>
 </html>

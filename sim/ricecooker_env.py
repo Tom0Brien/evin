@@ -1,16 +1,17 @@
-"""Gymnasium environment: flip the rice cooker switch using wrist-camera feedback.
+"""Gymnasium environment: press the rice cooker's COOK lever with head-camera feedback (Evin v3).
 
-Observation (13 floats), everything the real robot can also measure:
-  joint angles (3) + last action (3) + ArUco tag features in the wrist image
-  [visible, cx, cy, side, corner0 dx, dy, tilt] (7) normalised to ~[-1, 1].
-  By default tag features come from projecting the tag corners through the same camera
-  model the real webcam uses (fast); render_obs=True runs the real ArUco detector on
-  rendered frames instead (slow, but identical to the Pi pipeline).
-Action: joint deltas in [-1, 1] x 0.04 rad per 0.1 s step.
-Reward: shaped distance to the lever tip, + press-down progress, +10 when the cooker latches ON.
-Domain randomisation: cooker pose (+-2 cm, +-8 deg), servo gain, start pose.
+The analytic press (evin/skills.py press_switch: tag -> taught offset -> straight press) works out
+of the box; this env is the "trainable" upgrade: a policy that closes the loop every 0.1 s.
 
-    python train_ppo.py      # trains a PPO policy on top of this env
+Observation (14 floats), all things the real robot measures:
+  joint angles q0..q3 (4) + last action (3) + cooker ArUco tag in the head image (7):
+  [visible, cx, cy, side, corner0 dx, dy, tilt], normalised to about [-1, 1].
+Action: TCP velocity in [-1, 1]^3 x 6 mm per 0.1 s step (head pitch fixed at the press pitch,
+  IK does the rest - same as the real robot's move_line).
+Reward: shaped distance to the lever's free end, + lever press progress, +10 when it latches ON.
+Domain randomisation: cooker position (+-2 cm) and yaw (+-8 deg), servo stiffness, start pose.
+
+    python train_ppo.py           # trains PPO on this env
 """
 import os, sys
 import numpy as np
@@ -21,106 +22,116 @@ from gymnasium import spaces
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "code"))
 from sim_robot import SimRobot            # noqa: E402
-from ricebot import kinematics as K       # noqa: E402
+from evin import kinematics as K          # noqa: E402
+from evin.config import DEFAULTS          # noqa: E402
 import build_scene as S                   # noqa: E402
+
+SW = DEFAULTS["switches"]["cooker"]
+PITCH = np.radians(SW["pitch_deg"])
+OBSERVE = np.radians(SW["observe_pose_deg"][:4])
+TAG_HALF = 0.015
 
 class RiceCookerEnv(gym.Env):
     metadata = {"render_modes": ["rgb_array"]}
 
-    def __init__(self, render_obs=False, max_steps=150, seed=None):
+    def __init__(self, max_steps=120, seed=None):
         self.sim = SimRobot()
-        self.render_obs = render_obs
         self.max_steps = max_steps
         self.action_space = spaces.Box(-1, 1, (3,), np.float32)
-        self.observation_space = spaces.Box(-5, 5, (13,), np.float32)
-        self.base_body = {b: (self.sim.m.body(b).pos.copy(), self.sim.m.body(b).quat.copy()) for b in ("cooker", "lever", "aruco_tag")}
-        self.base_geom = {g: self.sim.m.geom(g).pos.copy() for g in ("light_cook", "light_warm")}
+        self.observation_space = spaces.Box(-5, 5, (14,), np.float32)
         self.Kmat, _ = self.sim.intrinsics()
+        self.kp0 = self.sim.m.actuator_gainprm[:4, 0].copy()
         self._seed = seed
-        if render_obs:
-            from ricebot.vision import MarkerLocator
-            self.loc = MarkerLocator({"dict": "DICT_4X4_50", "id": 0, "size_m": S.MARKER_SIZE})
 
     # ---------------------------------------------------------------- observation
-    def _tag_corners_world(self):
-        d = self.sim.d; bid = self.sim.m.body("aruco_tag").id
-        R = d.xmat[bid].reshape(3, 3); p = d.xpos[bid]; s = S.MARKER_SIZE / 2
-        return [p + R @ np.array(c) for c in ((-s, s, 0), (s, s, 0), (s, -s, 0), (-s, -s, 0))]
-
     def _tag_features(self):
-        if self.render_obs:
-            import cv2
-            img = self.sim.frame()
-            corners, ids, _ = self.loc.det.detectMarkers(img)
-            if ids is None or 0 not in ids.flatten():
+        sim = self.sim
+        g = sim.m.geom("cooker_tag_geom").id
+        R, p = sim.d.geom_xmat[g].reshape(3, 3), sim.d.geom_xpos[g]
+        Tc = K.camera_pose(sim.joints())
+        Rinv, t = Tc[:3, :3].T, Tc[:3, 3]
+        px = []
+        for c in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
+            pc = Rinv @ (p + R @ (TAG_HALF * np.array([c[0], c[1], 0])) - t)
+            if pc[2] < 0.02:
                 return np.zeros(7)
-            px = corners[list(ids.flatten()).index(0)].reshape(4, 2)
-        else:
-            Tc = K.camera_pose(self.sim.joints())
-            Rinv, t = Tc[:3, :3].T, Tc[:3, 3]
-            px = []
-            for c in self._tag_corners_world():
-                pc = Rinv @ (c - t)
-                if pc[2] < 0.02:
-                    return np.zeros(7)
-                uv = self.Kmat @ (pc / pc[2])
-                px.append(uv[:2])
-            px = np.array(px)
-            if np.any(px < 0) or np.any(px[:, 0] > self.sim.w) or np.any(px[:, 1] > self.sim.h):
-                return np.zeros(7)
-        c = px.mean(0); side = np.linalg.norm(px[1] - px[0])
-        v = px[1] - px[0]
-        return np.array([1.0, (c[0] - 320) / 320, (c[1] - 240) / 240, side / 200,
+            px.append((self.Kmat @ (pc / pc[2]))[:2])
+        px = np.array(px)
+        if np.any(px < 0) or np.any(px[:, 0] > sim.w) or np.any(px[:, 1] > sim.h):
+            return np.zeros(7)
+        c = px.mean(0); v = px[1] - px[0]
+        return np.array([1.0, (c[0] - sim.w / 2) / (sim.w / 2), (c[1] - sim.h / 2) / (sim.h / 2), np.linalg.norm(v) / 200,
                          (px[0, 0] - c[0]) / 100, (px[0, 1] - c[1]) / 100, np.arctan2(v[1], v[0]) / np.pi])
 
     def _obs(self):
-        return np.concatenate([self.sim.joints(), self.last_a, self._tag_features()]).astype(np.float32)
+        return np.concatenate([self.sim.joints()[:4], self.last_a, self._tag_features()]).astype(np.float32)
+
+    def _goal(self):
+        """The lever's free end (4 mm in from the edge, 4 mm down) - where you'd teach it."""
+        tip = self.sim.lever_tip(); u = tip - self.sim.d.body("lever").xpos; u[2] = 0
+        return tip + 0.004 * u / np.linalg.norm(u) - [0, 0, 0.004]
 
     # ---------------------------------------------------------------- episode
     def reset(self, seed=None, options=None):
         super().reset(seed=seed if seed is not None else self._seed)
         self._seed = None
-        self.rng = self.np_random
-        m = self.sim.m
-        for b, (p, q) in self.base_body.items():
-            m.body_pos[m.body(b).id] = p; m.body_quat[m.body(b).id] = q
-        for g, p in self.base_geom.items():
-            m.geom_pos[m.geom(g).id] = p
-        mujoco.mj_resetData(m, self.sim.d)
-        self.sim.on = False; self.sim._set_lights()
-        self.sim.d.qpos[self.sim.lever_adr] = S.LEVER_UP
-        self.sim.move_cooker(*self.rng.uniform([-0.02, -0.02, -8], [0.02, 0.02, 8]))
-        kp = self.rng.uniform(20, 40)
-        m.actuator_gainprm[:, 0] = kp; m.actuator_biasprm[:, 1] = -kp
-        q0 = np.radians([0, 120, -130]) + self.rng.normal(0, 0.05, 3)
-        self.sim.d.qpos[:3] = q0; self.sim.d.ctrl[:] = q0
-        mujoco.mj_forward(m, self.sim.d)
-        self.target = q0.copy(); self.last_a = np.zeros(3); self.t = 0
+        sim, m, rng = self.sim, self.sim.m, self.np_random
+        mujoco.mj_resetDataKeyframe(m, sim.d, 0)
+        sim.move_cooker(*rng.uniform([-0.02, -0.02, -8], [0.02, 0.02, 8]))
+        sim.on = False; sim._lights(); sim.d.qpos[sim.lever_adr] = S.LEVER_UP
+        kp = self.kp0 * rng.uniform(0.75, 1.25)
+        m.actuator_gainprm[:4, 0] = kp; m.actuator_biasprm[:4, 1] = -kp
+        q = sim.commanded(); q[:4] = OBSERVE + rng.normal(0, 0.03, 4); q[4] = K.G["GRIP_CLOSED_RAD"]
+        sim.d.qpos[sim.qadr] = q; sim._send(q)
+        mujoco.mj_forward(m, sim.d)
+        self.p = K.tcp(q)                       # commanded TCP target
+        self.last_a = np.zeros(3); self.t = 0
         self.prev_dist = self._dist()
         return self._obs(), {}
 
     def _dist(self):
-        tip = self.sim.lever_tip() + [0, 0, 0.004]
-        return np.linalg.norm(self.sim.tool() - tip)
+        return float(np.linalg.norm(self.sim.tcp() - self._goal()))
 
     def step(self, a):
+        sim = self.sim
         a = np.clip(np.asarray(a, float), -1, 1)
-        self.target = self.sim.clamp(self.target + 0.04 * a)
-        self.sim.command(self.target)
-        was_on = self.sim.on
-        self.sim.sleep(0.1)
+        p = self.p + 0.006 * a
+        try:
+            q = sim.commanded(); q[:4] = K.ik(p, PITCH); sim._send(q); self.p = p
+        except ValueError:
+            pass                                  # unreachable: stay put (small penalty below)
+        was_on = sim.on
+        sim.sleep(0.1)
         self.last_a = a; self.t += 1
         dist = self._dist()
-        r = 5.0 * (self.prev_dist - dist) - 0.01 - 0.002 * np.sum(a ** 2)
-        if dist < 0.015:   # on the lever: reward pushing it down
-            r += 0.5 * max(0.0, S.LEVER_UP - self.sim.lever_angle())
+        r = 5.0 * (self.prev_dist - dist) - 0.01 - 0.002 * float(np.sum(a ** 2))
+        if dist < 0.015:                          # on the lever: reward pushing it down
+            r += 0.5 * max(0.0, S.LEVER_UP - sim.lever_angle())
         self.prev_dist = dist
-        success = self.sim.on and not was_on
+        success = sim.on and not was_on
         if success:
             r += 10.0
-        terminated = bool(self.sim.on)
-        truncated = self.t >= self.max_steps
-        return self._obs(), float(r), terminated, truncated, {"is_success": success, "dist": dist}
+        return self._obs(), float(r), bool(sim.on), self.t >= self.max_steps, {"is_success": success, "dist": dist}
 
     def render(self):
         return self.sim.frame("overview")[:, :, ::-1]
+
+def scripted(env):
+    """A hand-written controller (servo to above the lever, then down) - sanity check for the env
+    and a baseline the learned policy should beat on badly calibrated setups."""
+    g = env._goal()
+    above = g + [0, 0, 0.03]
+    lined_up = np.linalg.norm(env.p[:2] - g[:2]) < 0.002 and env.p[2] < above[2] + 0.004
+    tgt = g - [0, 0, 0.03] if lined_up else above
+    return np.clip((tgt - env.p) / 0.006, -1, 1)
+
+if __name__ == "__main__":
+    env = RiceCookerEnv(seed=0)
+    ok = 0
+    for ep in range(10):
+        obs, _ = env.reset(); done = False; R = 0
+        while not done:
+            obs, r, term, trunc, info = env.step(scripted(env)); R += r; done = term or trunc
+        ok += env.sim.on
+        print(f"episode {ep}: on={env.sim.on} steps={env.t} return={R:.1f} tag_visible_at_end={obs[7]:.0f}")
+    print(f"scripted success {ok}/10")

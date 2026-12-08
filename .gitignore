@@ -6,3 +6,5 @@ code/data/
 code/models/*.onnx
 sim/models/
 best.pt
+code/webapp/static/vendor/
+code/data_sim/

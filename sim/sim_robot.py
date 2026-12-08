@@ -1,68 +1,72 @@
-"""MuJoCo back-end implementing ricebot.robot.Robot, plus the cooker's latch logic.
-Lets you run the exact Pi code (press controller, monitor, web app) against the simulation."""
-import os, sys, threading
+"""MuJoCo back-end implementing evin.robot.Robot, plus the rice cooker's latch logic.
+Runs the real robot code (skills, watcher, web app) against the simulation."""
+import os, sys, threading, time
 import numpy as np
 import mujoco
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "code"))
-from ricebot.robot import Robot          # noqa: E402
-import build_scene as S                  # noqa: E402
+from evin.robot import Robot, JOINTS      # noqa: E402
+import build_scene as S                   # noqa: E402
 
-COOK_ON = (1.0, 0.1, 0.1, 1); COOK_DIM = (0.3, 0.05, 0.05, 1)
-WARM_ON = (1.0, 0.7, 0.1, 1); WARM_DIM = (0.3, 0.22, 0.05, 1)
+COOK_ON, COOK_DIM = (1.0, 0.1, 0.1, 1), (0.3, 0.05, 0.05, 1)
+WARM_ON, WARM_DIM = (1.0, 0.7, 0.1, 1), (0.3, 0.22, 0.05, 1)
 
 class SimRobot(Robot):
-    rate_hz = 50.0
-
     def __init__(self, scene=os.path.join(HERE, "scene.xml"), width=640, height=480, realtime=False):
         self.m = mujoco.MjModel.from_xml_path(scene)
         self.d = mujoco.MjData(self.m)
-        lim = [self.m.jnt_range[self.m.joint(j).id] for j in ("base_yaw", "shoulder_pitch", "elbow_pitch")]
-        super().__init__(lim, np.radians(90))
+        super().__init__(np.radians(90))
+        self.lo = np.array([self.m.jnt_range[self.m.joint(j).id][0] for j in JOINTS])
+        self.hi = np.array([self.m.jnt_range[self.m.joint(j).id][1] for j in JOINTS])
         self.w, self.h, self.realtime = width, height, realtime
         self._tls = threading.local()
         self.mlock = threading.RLock()
+        self.qadr = [self.m.jnt_qposadr[self.m.joint(j).id] for j in JOINTS]
         self.lever_adr = self.m.jnt_qposadr[self.m.joint("lever_hinge").id]
-        self.lever_jid = self.m.joint("lever_hinge").id
+        mujoco.mj_resetDataKeyframe(self.m, self.d, 0)
         self.on = False
-        q0 = np.radians([0, 120, -130])
-        self.d.qpos[:3] = q0; self.d.ctrl[:] = q0
-        self.d.qpos[self.lever_adr] = S.LEVER_UP
-        self._set_lights()
+        self._lights()
         mujoco.mj_forward(self.m, self.d)
 
     # ---- cooker
-    def _set_lights(self):
+    def _lights(self):
         self.m.geom_rgba[self.m.geom("light_cook").id] = COOK_ON if self.on else COOK_DIM
         self.m.geom_rgba[self.m.geom("light_warm").id] = WARM_DIM if self.on else WARM_ON
         self.m.qpos_spring[self.lever_adr] = S.LEVER_DOWN if self.on else S.LEVER_UP
 
     def trip(self):
-        """Simulate the cooker clicking off (the 'false off')."""
         with self.mlock:
-            self.on = False; self._set_lights()
+            self.on = False; self._lights()
+            # the latch lets go: the lever springs up (otherwise it would re-latch at once)
+            self.d.qpos[self.lever_adr] = S.LEVER_UP
+            self.d.qvel[self.m.jnt_dofadr[self.m.joint("lever_hinge").id]] = 0
+            mujoco.mj_forward(self.m, self.d)
 
     def lever_angle(self):
         return float(self.d.qpos[self.lever_adr])
 
     def move_cooker(self, dx=0.0, dy=0.0, dyaw_deg=0.0):
-        """Shift the whole cooker (body, lever, lights, tag) to test vision feedback."""
-        with self.mlock:
-            c = self.m.body("cooker").pos.copy()
-            R = np.array([[np.cos(np.radians(dyaw_deg)), -np.sin(np.radians(dyaw_deg)), 0],
-                          [np.sin(np.radians(dyaw_deg)), np.cos(np.radians(dyaw_deg)), 0], [0, 0, 1]])
-            q = np.zeros(4); mujoco.mju_mat2Quat(q, R.ravel())
-            for b in ("cooker", "lever", "aruco_tag"):
-                bid = self.m.body(b).id
-                p = self.m.body_pos[bid]
-                self.m.body_pos[bid] = c + R @ (p - c) + [dx, dy, 0]
-                qq = np.zeros(4); mujoco.mju_mulQuat(qq, q, self.m.body_quat[bid]); self.m.body_quat[bid] = qq
-            for g in ("light_cook", "light_warm"):
-                gid = self.m.geom(g).id
-                p = self.m.geom_pos[gid]
-                self.m.geom_pos[gid] = c + R @ (p - c) + [dx, dy, 0]
-            mujoco.mj_forward(self.m, self.d)
+        """Shift / turn the cooker (with its lever and tag) from where build_scene put it."""
+        b = self.m.body("cooker").id
+        if not hasattr(self, "_cooker0"):
+            self._cooker0 = (self.m.body_pos[b].copy(), self.m.body_quat[b].copy())
+        p0, q0 = self._cooker0
+        self.m.body_pos[b] = p0 + [dx, dy, 0]
+        dq = np.array([np.cos(np.radians(dyaw_deg) / 2), 0, 0, np.sin(np.radians(dyaw_deg) / 2)])
+        q = np.zeros(4); mujoco.mju_mulQuat(q, dq, q0); self.m.body_quat[b] = q
+        mujoco.mj_forward(self.m, self.d)
+
+    def lever_tip(self):
+        return self.d.site("lever_tip").xpos.copy()
+
+    def object_pos(self, name):
+        return self.d.body(name).xpos.copy()
+
+    def tag_pose(self, body_geom):
+        g = self.m.geom(body_geom).id
+        T = np.eye(4); T[:3, :3] = self.d.geom_xmat[g].reshape(3, 3); T[:3, 3] = self.d.geom_xpos[g]
+        return T
 
     # ---- Robot primitives
     def command(self, q):
@@ -70,32 +74,33 @@ class SimRobot(Robot):
             self.d.ctrl[:] = self.clamp(np.asarray(q, float))
 
     def joints(self):
-        return self.d.qpos[:3].copy()
+        return np.array([self.d.qpos[a] for a in self.qadr])
 
     def sleep(self, dt):
         with self.mlock:
             for _ in range(max(1, int(round(dt / self.m.opt.timestep)))):
                 mujoco.mj_step(self.m, self.d)
-                if not self.on and self.lever_angle() < S.LATCH_AT:
-                    self.on = True; self._set_lights()
+                if not self.on and self.d.qpos[self.lever_adr] < S.LATCH_AT:
+                    self.on = True; self._lights()
         if self.realtime:
-            import time; time.sleep(dt)
+            time.sleep(dt)
 
-    def _renderer(self):
-        r = getattr(self._tls, "r", None)
-        if r is None:
-            r = self._tls.r = mujoco.Renderer(self.m, self.h, self.w)
-        return r
+    def _renderer(self, w, h):
+        key = (w, h)
+        rs = getattr(self._tls, "r", None)
+        if rs is None:
+            rs = self._tls.r = {}
+        if key not in rs:
+            rs[key] = mujoco.Renderer(self.m, h, w)
+        return rs[key]
 
-    def frame(self, camera="wrist"):
+    def frame(self, camera="head", w=None, h=None):
         with self.mlock:
-            r = self._renderer(); r.update_scene(self.d, camera)
+            r = self._renderer(w or self.w, h or self.h)
+            r.update_scene(self.d, camera)
             return r.render()[:, :, ::-1].copy()
 
     def intrinsics(self):
-        fovy = self.m.cam_fovy[self.m.camera("wrist").id]
+        fovy = self.m.cam_fovy[self.m.camera("head").id]
         f = (self.h / 2) / np.tan(np.radians(fovy) / 2)
         return np.array([[f, 0, self.w / 2], [0, f, self.h / 2], [0, 0, 1]]), np.zeros(5)
-
-    def lever_tip(self):
-        return self.d.site("lever_tip").xpos.copy()

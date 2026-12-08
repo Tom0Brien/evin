@@ -1,8 +1,8 @@
 """Train the cooker ON/OFF/UNKNOWN classifier (run on a PC/laptop, not the Pi).
 
     pip install torch torchvision onnx
-    python train_classifier.py --data data --epochs 15
-    scp models/cooker_state.onnx pi@ricebot.local:~/ricebot/code/models/
+    python train_classifier.py --data data/cooker --epochs 15
+    scp models/cooker_state.onnx pi@evin.local:~/evin/code/models/
 
 Transfer learning from ImageNet MobileNetV3-Small (1.5 M params, ~20 ms/frame on a Pi 4 via
 OpenCV DNN). Heavy augmentation because a home kitchen's lighting changes all day.

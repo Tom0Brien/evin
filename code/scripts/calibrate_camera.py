@@ -5,7 +5,7 @@ measure one square in mm, then:
 
     python scripts/calibrate_camera.py --square-mm 25
 
-Hold the board at ~20 different angles/distances in front of the wrist camera; press space to
+Hold the board at ~20 different angles/distances in front of the head camera; press space to
 grab each view (it only keeps views where the board is found), enter to solve and save.
 Runs headless: it prints progress and saves the preview to calib_preview.jpg.
 """
@@ -13,9 +13,9 @@ import argparse, os, sys, time
 import cv2
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from ricebot import config
-from ricebot.camera import Camera
-from calibrate_servos import getch
+from evin import config
+from evin.camera import Camera
+from _keys import getch
 
 ap = argparse.ArgumentParser(); ap.add_argument("--square-mm", type=float, required=True)
 ap.add_argument("--cols", type=int, default=9); ap.add_argument("--rows", type=int, default=6)

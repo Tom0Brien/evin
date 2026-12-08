@@ -3,34 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RiceBot</title>
+<title>Evin</title>
+<link rel="icon" href="/static/favicon.svg">
 <link rel="stylesheet" href="/static/style.css">
-<script src="/static/app.js" defer></script>
+<script type="module" src="/static/app.js"></script>
 </head>
 <body>
 <header>
-  <h1>RiceBot</h1>
-  <button id="logout" class="ghost">Log out</button>
+  <div class="logo"><img src="/static/favicon.svg" alt="">Evin</div>
+  <span id="mode" class="badge">…</span>
+  <span id="task" class="chip"></span>
+  <span class="grow"></span>
+  <a href="/twin">3D twin</a>
+  <button id="logout">Log out</button>
+  <button id="stop" class="stop">STOP</button>
 </header>
 <main>
-  <section class="cam"><img id="cam" alt="Live wrist camera" src="/stream"></section>
-  <section class="panel">
-    <div class="state" id="state">…</div>
-    <dl>
-      <dt>Mode</dt><dd id="mode">–</dd>
-      <dt>Classifier</dt><dd id="raw">–</dd>
-      <dt>Armed for</dt><dd id="armed">–</dd>
-      <dt>Recoveries</dt><dd id="rec">–</dd>
-      <dt>Joints</dt><dd id="joints">–</dd>
-    </dl>
-    <div class="buttons">
-      <button id="arm">Arm (cook started)</button>
-      <button id="disarm" class="ghost">Disarm</button>
-      <button id="press" class="warn">Press switch now</button>
-    </div>
-    <p class="hint">Arm it right after you start a cook. It only re-presses after an ON→OFF early in the cook, at most twice.</p>
+  <section class="card">
+    <h2>Evin</h2>
+    <svg id="face" class="face"></svg>
+    <div class="row" id="moods"></div>
   </section>
-  <section class="log"><h2>Events</h2><ol id="events"></ol></section>
+
+  <section class="card wide">
+    <h2>Head camera</h2>
+    <div class="cam" id="cam"><img id="stream" alt="head camera" src="/stream"></div>
+    <div class="row">
+      <button id="pickmode">Tap to pick: off</button>
+      <select id="pickdest"><option value="tray">…then put it in the tray</option><option value="hold">…then hold it</option></select>
+    </div>
+    <p class="hint">Tap to pick looks from the survey pose: press <b>survey</b> first, then tap an object in the picture.</p>
+  </section>
+
+  <section class="card">
+    <h2>Skills</h2>
+    <div class="row" id="skills"></div>
+  </section>
+
+  <section class="card">
+    <h2>Jog</h2>
+    <div class="jog" id="jog"></div>
+    <div class="row">
+      <button id="jog-go" class="primary">Move</button>
+      <button id="jog-sync">Copy current pose</button>
+      <button id="grip-open">Open beak</button>
+      <button id="grip-close">Close beak</button>
+    </div>
+    <p class="hint">Moves are speed-limited and clamped to each joint's safe range.</p>
+  </section>
+
+  <section class="card">
+    <h2>Watchers</h2>
+    <div id="watchers"><p class="hint">No watchers with a trained model yet.</p></div>
+    <div class="row" id="simtools" hidden>
+      <button id="trip">Trip the cooker (sim)</button>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <h2>Events</h2>
+    <ol class="events" id="events"></ol>
+  </section>
 </main>
+<div class="toast" id="toast"></div>
 </body>
 </html>
