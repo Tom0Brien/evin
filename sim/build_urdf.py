@@ -21,9 +21,9 @@ PLA = 0.45e-3          # g/mm^3: chunky parts printed with 3 walls + 15 % gyroid
 SERVO_G = 55.0         # STS3215
 
 GX, GZ = C.GRIP_AX
-TCP = (93.0, 0.0, C.BEAK_Z - 16.0)                 # a 24 mm block, 4 mm clear of the fixed beak while approaching
+TCP = (93.0, 0.0, C.BEAK_Z - 18.0)                 # centre of a 24 mm block in front of the face; 6 mm under the bill (room for a cube turned 45 deg)
 CAM = (C.HEAD_X1 + 1.0, 0.0, C.CAM_Z)
-FACE = (C.HEAD_X1, 0.0, C.OLED_Z)
+FACE = (C.HEAD_X1 + C.FACE_PROUD, 0.0, C.OLED_Z)
 
 def servo_box_link(L):      # servo body in a link frame (axis at x = L, body toward -x)
     return ((L - (C.S_L / 2 - C.S_OFF), 0.0, 0.0), (C.S_L, C.S_H, C.S_W), SERVO_G)
@@ -33,19 +33,34 @@ BOXES = {
     "turntable_link": [((0, 0, C.SH_Z - (C.S_L / 2 - C.S_OFF)), (C.S_W, C.S_H, C.S_L), SERVO_G)],
     "upper_arm_link": [servo_box_link(C.L1)],
     "forearm_link": [servo_box_link(C.L2)],
-    "head_link": [((GX + (C.S_L / 2 - C.S_OFF), 0, GZ), (C.S_L, C.S_H, C.S_W), SERVO_G),
-                  ((C.HEAD_X1 - 9, 0, C.CAM_Z), (5, 32, 32), 20.0),
-                  ((C.HEAD_X1 - 5, 0, C.OLED_Z), (3, 27, 27), 8.0)],
+    "head_link": [((GX, 0, GZ + (C.S_L / 2 - C.S_OFF)), (C.S_W, C.S_H, C.S_L), SERVO_G),
+                  ((C.CAM_BOARD_X - 3, 0, C.CAM_Z), (5, 32, 32), 20.0),
+                  ((C.HEAD_X1 - 6, 0, C.OLED_Z), (4, 27, 28), 6.0)],
     "jaw_link": [],
 }
+def vee_boxes(xc, lx, z_face, z_back, gx, gz):
+    """A grip plate with its 90-degree groove, as boxes: two shoulders + a thinner middle."""
+    t, v = z_back - z_face, C.VEE * np.sign(z_back - z_face)
+    w = C.BILL_Y - 1 - C.VEE
+    return [((xc - gx, sy * (C.VEE + w / 2), (z_face + z_back) / 2 - gz), (lx, w, abs(t))) for sy in (-1, 1)] + \
+           [((xc - gx, 0, (z_face + v + z_back) / 2 - gz), (lx, 2 * C.VEE, abs(t) - C.VEE))]
+
 # simple collision primitives where a convex hull would be wrong (head + beak + jaw)
 PRIM = {
+    # the pebble as three stacked boxes (its rounded chin matters: blocks are held just in front of it)
+    "head_link": [(((C.HEAD_X0 + C.HEAD_X1) / 2, 0, (C.BEAK_Z + C.HEAD_Z1) / 2), (C.HEAD_X1 - C.HEAD_X0, 2 * C.HEAD_Y, C.HEAD_Z1 - C.BEAK_Z)),
+                  (((C.HEAD_X0 + C.HEAD_X1 - 3) / 2, 0, (C.BEAK_Z + C.HEAD_Z0 + 3) / 2), (C.HEAD_X1 - 3 - C.HEAD_X0, 2 * C.HEAD_Y - 6, C.BEAK_Z - C.HEAD_Z0 - 3)),
+                  (((C.HEAD_X0 + C.HEAD_X1 - C.HEAD_R) / 2, 0, C.HEAD_Z0 + 1.5), (C.HEAD_X1 - C.HEAD_R - C.HEAD_X0, 2 * C.HEAD_Y - 10, 3)),
+                  ] + vee_boxes((C.HEAD_X1 + C.BEAK_X1) / 2, C.BEAK_X1 - C.HEAD_X1, C.BEAK_Z, C.BILL_TOP, 0, 0),
+    # jaw (frame = gripper axis): lip, riser in front of the chin, chin strap
+    "jaw_link": vee_boxes((C.HEAD_X1 + C.JAW_TIP_X) / 2, C.JAW_TIP_X - C.HEAD_X1, C.BEAK_Z - 0.3, C.BEAK_Z - C.JAW_T, GX, GZ) + [
+                 ((C.HEAD_X1 + 3.3 - GX, 0, (C.CHIN_Z + C.BEAK_Z) / 2 - GZ), (5.4, 2 * C.BILL_Y, C.BEAK_Z - C.CHIN_Z)),
+                 (((GX + 21 + C.HEAD_X1 + 6) / 2 - GX, 0, (C.CHIN_Z + C.HEAD_Z0) / 2 - GZ), (C.HEAD_X1 + 6 - GX - 21, 2 * C.BILL_Y, C.HEAD_Z0 - C.CHIN_Z))],
+}
+PRIM = {
     "head_link": [(((C.HEAD_X0 + C.HEAD_X1) / 2, 0, (C.HEAD_Z0 + C.HEAD_Z1) / 2), (C.HEAD_X1 - C.HEAD_X0, 2 * C.HEAD_Y, C.HEAD_Z1 - C.HEAD_Z0)),
-                  (((C.BEAK_X0 + C.BEAK_X1) / 2, 0, C.BEAK_Z + 4.5), (C.BEAK_X1 - C.BEAK_X0, 40, 9)),
-                  ((GX + (C.S_L - 2 * C.S_OFF) / 2, 1.0, (GZ - C.S_W / 2 - 3.5 + C.HEAD_Z0) / 2),
-                   (C.S_L + 8, 34.5, C.HEAD_Z0 - (GZ - C.S_W / 2 - 3.5)))],
-    "jaw_link": [((C.JAW_TIP_X - GX - 7, 2.4, C.BEAK_Z - 6.5 - GZ), (22, 44.7, 12)),
-                 (((C.JAW_TIP_X - GX - 14) / 2, 21.75, C.BEAK_Z - 6.5 - GZ), (C.JAW_TIP_X - GX - 14, 6, 16))],
+                  (((C.HEAD_X1 + C.BEAK_X1) / 2, 0, (C.BEAK_Z + C.BILL_TOP) / 2), (C.BEAK_X1 - C.HEAD_X1, 2 * C.BILL_Y - 4, C.BILL_TOP - C.BEAK_Z))],
+    "jaw_link": [(((GX + 20 + C.JAW_TIP_X) / 2 - GX, 0, C.BEAK_Z - C.JAW_T / 2 - GZ), (C.JAW_TIP_X - GX - 20, 2 * C.BILL_Y + 6, C.JAW_T))],
 }
 
 def f(v):
@@ -95,7 +110,7 @@ def fixed_xml(name, parent, xyz):
   <joint name="{name}_fixed" type="fixed"><parent link="{parent}"/><child link="{name}"/><origin xyz="{f(np.array(xyz)/1000)}"/></joint>"""
 
 LIMITS = {"base_yaw": (-150, 150), "shoulder_pitch": (-20, 180), "elbow_pitch": (-150, 150),
-          "wrist_pitch": (-120, 120), "gripper": (-2, 40)}
+          "wrist_pitch": (-120, 120), "gripper": (-2, 60)}
 
 def build():
     raw = {}
@@ -113,7 +128,7 @@ def build():
         "turntable_link": [raw["turntable"], raw["shoulder_lid"]],
         "upper_arm_link": [raw["upper_arm"], raw["upper_plate"], raw["elbow_lid"]],
         "forearm_link": [raw["forearm"], raw["fore_plate"], raw["wrist_lid"]],
-        "head_link": [raw["head"], raw["head_plate"], raw["chin_lid"], raw["faceplate"]],
+        "head_link": [raw["head"], raw["head_plate"], raw["faceplate"], raw["bill"]],
         "jaw_link": [raw["jaw"]],
     }
     body = "".join(link_xml(n, ms) for n, ms in links.items())
@@ -141,8 +156,8 @@ def build():
     open(path, "w").write(urdf)
     geom = {"units": "m", "joints": list(LIMITS), "limits_deg": LIMITS,
             "BASE_Z": C.TT_UNDER / 1000, "SH_Z": C.SH_Z / 1000, "L1": C.L1 / 1000, "L2": C.L2 / 1000,
-            "TCP": [v / 1000 for v in TCP], "CAM": [v / 1000 for v in CAM], "FACE": [v / 1000 for v in FACE],
-            "GRIP_CLOSED_RAD": float(np.radians(-1)), "GRIP_OPEN_RAD": float(np.radians(38))}
+            "TCP": [v / 1000 for v in TCP], "PRESS": [C.BEAK_X1 / 1000, 0.0, (C.BEAK_Z + 3.0) / 1000], "CAM": [v / 1000 for v in CAM], "FACE": [v / 1000 for v in FACE],
+            "GRIP_CLOSED_RAD": float(np.radians(-1)), "GRIP_OPEN_RAD": float(np.radians(55))}
     gp = os.path.normpath(os.path.join(HERE, "..", "code", "evin", "geometry.json"))
     json.dump(geom, open(gp, "w"), indent=2)
     print("wrote", path, "and", gp, f"| shoulder height {C.TT_UNDER + C.SH_Z:.1f} mm")

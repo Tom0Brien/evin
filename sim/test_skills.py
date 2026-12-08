@@ -23,23 +23,23 @@ class Truth:
     def predict(self, img): return ("on" if self.sim.on else "off"), 0.99, {}
 
 def teach_cooker(sim, sk):
-    """What you do on the real arm with scripts/teach.py: rest the closed beak on the lever."""
+    """What you do on the real arm with scripts/teach.py: rest the upper bill (beak open) on the lever."""
     s = sk.cfg["switches"]["cooker"]
     sim.arm_to(np.radians(s["observe_pose_deg"]), settle=0.5)
     T = sk.locate_tag(s["tag"])
     pitch = np.radians(s["pitch_deg"])
-    sim.gripper(0.0)
+    sim.gripper(s.get("gripper", 1.0))
     tip = sim.lever_tip()
     u = tip - sim.d.body("lever").xpos; u[2] = 0; u /= np.linalg.norm(u)
     tip = tip + 0.004 * u            # rest the beak on the lever's free end, not its very edge
     p = tip + [0, 0, 0.04]
-    sim.arm_to(K.ik(p, pitch))
+    sim.arm_to(K.ik(p, pitch, tool=K.PRESS))
     a0 = sim.d.qpos[sim.lever_adr]
     while sim.d.qpos[sim.lever_adr] > a0 - np.radians(0.5) and p[2] > tip[2] - 0.03:
         p = p - [0, 0, 0.001]
-        q = sim.commanded(); q[:4] = K.ik(p, pitch); sim._send(q); sim.sleep(0.04)
+        q = sim.commanded(); q[:4] = K.ik(p, pitch, tool=K.PRESS); sim._send(q); sim.sleep(0.04)
     off = sk.teach_switch("cooker", T)
-    sim.move_line(p, p + [0, 0, 0.04], pitch)
+    sim.move_line(p, p + [0, 0, 0.04], pitch, tool=K.PRESS)
     return off
 
 def main():

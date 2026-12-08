@@ -61,9 +61,13 @@ def find_objects(img, colours=None, min_area=250):
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
         n, lab, stats, cent = cv2.connectedComponentsWithStats(mask)
         for i in range(1, n):
+            # Evin's own coral bill pokes into the bottom of the picture: ignore blobs touching that edge
+            if stats[i, cv2.CC_STAT_TOP] + stats[i, cv2.CC_STAT_HEIGHT] >= img.shape[0] - 2:
+                continue
             if stats[i, cv2.CC_STAT_AREA] >= min_area:
+                box = cv2.boxPoints(cv2.minAreaRect(cv2.findNonZero((lab == i).astype(np.uint8))))
                 found.append({"colour": name, "u": float(cent[i][0]), "v": float(cent[i][1]),
-                              "area": int(stats[i, cv2.CC_STAT_AREA])})
+                              "area": int(stats[i, cv2.CC_STAT_AREA]), "box": box.tolist()})
     return sorted(found, key=lambda o: -o["area"])
 
 # ------------------------------------------------------------------ state classifier

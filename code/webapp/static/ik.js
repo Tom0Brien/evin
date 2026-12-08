@@ -4,11 +4,11 @@ export function makeKinematics(G) {
   const TCP = G.TCP, SH = BASE_Z + SH_Z;
   const LIM = G.joints.map((j) => G.limits_deg[j].map((d) => (d * Math.PI) / 180));
 
-  function ik(p, pitch = -Math.PI / 2, elbowUp = true) {
+  function ik(p, pitch = -Math.PI / 2, elbowUp = true, tool = TCP) {   // tool: a point on the head (default TCP)
     const [x, y, z] = p, r = Math.hypot(x, y);
     if (r < 1e-4) throw new Error("target on the base axis");
     const q0 = Math.atan2(y, x), h = z - SH, c = Math.cos(pitch), s = Math.sin(pitch);
-    const wr = r - TCP[0] * c + TCP[2] * s, wh = h - TCP[0] * s - TCP[2] * c;
+    const wr = r - tool[0] * c + tool[2] * s, wh = h - tool[0] * s - tool[2] * c;
     const c2 = (wr * wr + wh * wh - L1 * L1 - L2 * L2) / (2 * L1 * L2);
     if (Math.abs(c2) > 1) throw new Error(`out of reach (${Math.round(Math.hypot(wr, wh) * 1000)} mm, max ${Math.round((L1 + L2) * 1000)})`);
     const q2 = elbowUp ? -Math.acos(c2) : Math.acos(c2);

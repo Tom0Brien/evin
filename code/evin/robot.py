@@ -59,11 +59,11 @@ class Robot:
         q = self.commanded(); q4 = np.asarray(q4, float); q[:len(q4)] = q4
         self.move_joints(q, speed, settle)
 
-    def move_line(self, p0, p1, pitch=-np.pi / 2, speed_m_s=0.03):
+    def move_line(self, p0, p1, pitch=-np.pi / 2, speed_m_s=0.03, tool=None):
         with self.lock:
             for p in K.line(p0, p1, step=speed_m_s / self.rate_hz):
                 self._check_stop()
-                q = self.commanded(); q[:4] = K.ik(p, pitch)
+                q = self.commanded(); q[:4] = K.ik(p, pitch, tool=tool)
                 self._send(q)
                 self.sleep(1 / self.rate_hz)
 
@@ -73,7 +73,7 @@ class Robot:
         q = self.commanded(); q[4] = lo + (hi - lo) * float(np.clip(opening, 0, 1))
         with self.lock:
             q0 = self.commanded()[4]
-            for t in np.linspace(0, 1, 15)[1:]:
+            for t in np.linspace(0, 1, 30)[1:]:          # ~0.6 s: a slow squeeze seats the object against the upper bill
                 qq = q.copy(); qq[4] = q0 + (q[4] - q0) * t
                 self._send(qq); self.sleep(0.02)
             self.sleep(0.3)
@@ -81,8 +81,8 @@ class Robot:
     def home(self):
         self.move_joints(np.radians(HOME_DEG))
 
-    def tcp(self):
-        return K.tcp(self.joints())
+    def tcp(self, tool=None):
+        return K.tcp(self.joints(), tool)
 
     def camera_pose(self):
         return K.camera_pose(self.joints())

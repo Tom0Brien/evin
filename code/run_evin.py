@@ -19,7 +19,7 @@ def main():
     a = ap.parse_args()
 
     from evin import config
-    from evin.face import Face, SSD1306
+    from evin.face import Face, open_oled
     from evin.skills import Skills
     from evin.watcher import Brain
     from evin.vision import StateClassifier
@@ -45,7 +45,7 @@ def main():
         oled = None
         if cfg["face"]["enabled"]:
             try:
-                oled = SSD1306(address=cfg["face"]["i2c_address"])
+                oled = open_oled(cfg["face"])
             except Exception as e:
                 print("OLED not found, face runs headless:", e)
         robot.face = Face(oled)

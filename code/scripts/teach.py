@@ -2,7 +2,7 @@
 still found). Also used to set the survey and observe poses.
 
     python scripts/teach.py tray            # beak hovering just above the middle of the tray
-    python scripts/teach.py cooker          # closed beak resting ON the COOK lever (lever up/off)
+    python scripts/teach.py cooker          # beak open, upper bill resting ON the COOK lever (lever up/off)
     python scripts/teach.py survey          # pose where the camera sees the whole work area
 
 How: the servos go limp (except the gripper). Move the arm by hand - bus servos read their
@@ -41,7 +41,7 @@ def main(what):
                 item["observe_pose_deg"] = np.degrees(r.read_joints()).round(1).tolist()
             T = sk.locate_tag(item["tag"])
             print(f"  tag found at {np.round(T[:3, 3]*1000, 1)} mm")
-            r.gripper(0.0 if what in cfg["switches"] else 0.6)
+            r.gripper(cfg["switches"][what].get("gripper", 1.0) if what in cfg["switches"] else 0.6)
             limp(r)
             input("Now place the beak " + ("ON the switch (unpressed)" if what in cfg["switches"] else "just above the drop spot") + ", press Enter...")
             q = r.read_joints()

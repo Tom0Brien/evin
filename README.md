@@ -1,9 +1,11 @@
 # Evin – a cute, general-purpose desk arm (that also keeps your rice cooker on)
 
 Evin is a 4-DOF + gripper desk robot arm built from **5 × Feetech STS3215 12 V bus servos**, 3D-printed
-rounded "box" links with dark side plates, and a head with an **OLED face**, a **USB camera** and a
-beak-shaped gripper. A Raspberry Pi runs everything: vision, skills, watchers and a secure web app with
+rounded "box" links with dark side plates, and a rounded pebble head: an **OLED face** (big animated
+eyes), a **USB camera** in the forehead, and a coral **duck bill** that is the gripper. A Raspberry Pi runs everything: vision, skills, watchers and a secure web app with
 a live **MuJoCo 3D twin** running in your browser.
+
+![Evin's head](docs/head_hero.jpg)
 
 ![3D twin](docs/twin.png)
 
@@ -57,10 +59,22 @@ code/aruco_tags_30mm.pdf  print at 100 %: tag 0 = cooker, tag 1 = tray
 The earlier A$150 target is reachable if you already have PLA and screws and catch a servo deal;
 servo prices move a lot, so check before ordering.
 
+## The head and gripper
+
+One rounded "pebble" (cream) closed on one side by a dark plate that is also the wrist's bearing cheek.
+The dark face patch holds the 0.96" OLED (eyes) and, in the forehead, the camera lens. The gripper
+servo stands upright inside the head; its horn drives the coral lower bill, which wraps under the chin
+and closes up against the fixed upper bill. The hinge is level with the upper bill, so the lower bill
+swings away squarely and blocks are held just in front of the face. Both bills have a 90° groove so a
+block turned 45° seats its corner instead of skating off. See `docs/head_gripper_views.jpg`.
+
+In simulation, grasps hold 14 of 18 times with ±4 mm position error; the misses are all a block turned
+45° *and* misjudged by 4 mm. Stick rubber (bike inner tube) on both bills for real-world grip.
+
 ## Print list (`stl/`)
 
 Cream: `base`, `turntable`, `upper_arm`, `forearm`, `head` · Dark: `shoulder_lid`, `upper_plate`,
-`elbow_lid`, `fore_plate`, `wrist_lid`, `head_plate`, `chin_lid`, `faceplate` · Coral: `jaw`.
+`elbow_lid`, `fore_plate`, `wrist_lid`, `head_plate`, `faceplate` · Coral: `bill`, `jaw`.
 Print **`fit_test.stl` first** – it has the servo pocket, horn pattern and bearing seat. If anything is
 tight, measure your servo/horn and edit `S_OFF`, `HORN_*`, `S_CLR` at the top of `cad/arm_cad.py`, then
 re-run it (and `sim/build_urdf.py` so the code and sim use the same numbers). 0.2 mm layers, 3 walls,
@@ -89,7 +103,8 @@ OLED → Pi I²C (3V3, GND, SDA, SCL); camera USB → Pi. To start on boot:
 
 ## Rice cooker watcher
 
-1. Stick tag 0 next to the cooker's switch, `teach.py cooker` (closed beak resting on the lever's free end).
+1. Stick tag 0 next to the cooker's switch, `teach.py cooker` (beak open, tip of the upper bill resting on
+   the lever's free end - the rigid upper bill does the pressing).
 2. Collect photos: `python scripts/collect_data.py cooker` (keys o/f/u; 150+ per class, different light).
 3. Train on a laptop: `python scripts/train_classifier.py --data data/cooker` → `models/cooker_state.onnx`.
 4. Set `"watchers": {"cooker": {"enabled": true}}` in `code/config.json`, restart, press **Arm** in the dashboard.

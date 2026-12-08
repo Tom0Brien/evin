@@ -47,7 +47,7 @@ class Skills:
             except ValueError:
                 q = K.ik_best(target)
             if target is high:
-                self.r.arm_to(q)
+                self.r.arm_to(q, speed=np.radians(45) if self.holding else None)   # carry gently
             else:
                 try:
                     self.r.move_line(high, above, self._pitch(), speed_m_s=0.05)
@@ -82,8 +82,22 @@ class Skills:
         for o in find_objects(img, colours):
             p = K.pixel_to_desk(o["u"], o["v"], q, Km, z_plane=self.sc["object_height_m"])
             if p is not None:
-                p[2] = self.sc["object_height_m"] / 2
-                out.append({**o, "xyz": p.round(4).tolist()})
+                # the blob includes the block's near side, which drags its centre towards the camera
+                # by half the side's projected length: undo that
+                C = K.camera_pose(q)[:3, 3]
+                h = self.sc["object_height_m"]
+                away = p[:2] - C[:2]
+                dist = np.linalg.norm(away)
+                if dist > 1e-3 and C[2] > h:
+                    p[:2] += away / dist * (dist - h / 2) * h / (2 * C[2])
+                p[2] = h / 2
+                # which way the block is turned: its outline, projected onto the desk
+                c = [K.pixel_to_desk(u, v, q, Km, z_plane=self.sc["object_height_m"]) for u, v in o["box"]]
+                yaw = None
+                if all(x is not None for x in c):
+                    e = max((c[1] - c[0], c[2] - c[1]), key=lambda v: np.hypot(v[0], v[1]))
+                    yaw = float(np.degrees(np.arctan2(e[1], e[0])) % 90)
+                out.append({**{k: v for k, v in o.items() if k != "box"}, "xyz": p.round(4).tolist(), "yaw_deg": yaw})
         return out
 
     def locate_tag(self, tag_id, frames=6):
@@ -111,7 +125,7 @@ class Skills:
         return (T @ np.append(t["offset"], 1))[:3]
 
     # ------------------------------------------------------------ manipulation
-    def pick(self, p):
+    def pick(self, p, yaw_deg=None):        # yaw_deg: reported by see_objects, not needed by this beak
         p = np.array(p, float)
         z = self.sc["grasp_z_m"]
         g = np.array([p[0], p[1], z])
@@ -135,18 +149,22 @@ class Skills:
         self.holding = None
         return {"ok": True}
 
-    def pick_and_place(self, colour="any", target="tray"):
+    def pick_and_place(self, colour="any", target="tray", tries=None):
+        """tries: {colour: failed attempts so far} - tidy_up passes it so a stubborn block waits its turn."""
         dest = self.target_point(target)
         objs = self.see_objects(None if colour in (None, "any") else [colour])
-        # don't pick things that are already in the target
+        # don't pick things that are already in the target; least-tried first
         objs = [o for o in objs if np.linalg.norm(np.array(o["xyz"][:2]) - dest[:2]) > self.sc["target_radius_m"]]
+        if tries:
+            objs = [o for o in objs if tries.get(o["colour"], 0) < 3]
+            objs.sort(key=lambda o: tries.get(o["colour"], 0))
         if not objs:
             self._mood("sad", 3)
             raise SkillError(f"no {colour} object found")
         o = objs[0]
         self.log(f"picking {o['colour']} object at {np.round(np.array(o['xyz'])*1000)} mm")
         self._mood("look", look=[0, 0.5])
-        self.pick(o["xyz"])
+        self.pick(o["xyz"], o.get("yaw_deg"))
         self.place(dest)
         # check: go look again and see whether it's at the target now
         after = self.see_objects([o["colour"]])
@@ -170,14 +188,17 @@ class Skills:
         self._mood("happy", 3)
         return {"ok": True, "to": dest.round(4).tolist()}
 
-    def tidy_up(self, target="tray", max_items=6):
-        n = 0
+    def tidy_up(self, target="tray", max_items=9):
+        n, tries = 0, {}
         for _ in range(max_items):
             try:
-                if self.pick_and_place("any", target)["ok"]:
-                    n += 1
+                r = self.pick_and_place("any", target, tries)
             except SkillError:
                 break
+            if r["ok"]:
+                n += 1
+            else:
+                tries[r["object"]] = tries.get(r["object"], 0) + 1
         self.home()
         self._mood("love" if n else "sleepy", 4)
         return {"ok": True, "moved": n}
@@ -195,20 +216,20 @@ class Skills:
         D = P - [0, 0, s["depth_m"] + extra_depth]
         self.log(f"switch '{name}' at {np.round(P*1000,1)} mm")
         self._mood("focus")
-        self.r.gripper(0.0)                                   # press with closed fingertips
-        self.r.arm_to(K.ik(A, pitch))
-        self.r.move_line(A, D, pitch, speed_m_s=0.02)
+        self.r.gripper(s.get("gripper", 1.0))                 # beak open: the rigid upper bill does the pressing
+        self.r.arm_to(K.ik(A, pitch, tool=K.PRESS))
+        self.r.move_line(A, D, pitch, speed_m_s=0.02, tool=K.PRESS)
         self.r.sleep(0.4)
-        self.r.move_line(D, A, pitch, speed_m_s=0.04)
+        self.r.move_line(D, A, pitch, speed_m_s=0.04, tool=K.PRESS)
         self.r.arm_to(np.radians(s["observe_pose_deg"]), settle=0.5)
         self._mood("happy", 2)
         return {"ok": True}
 
     def teach_switch(self, name, T_world_tag=None):
-        """Call with the closed fingertips resting on the switch (unpressed)."""
+        """Call with the tip of the upper bill (beak open) resting on the switch (unpressed)."""
         s = self.cfg["switches"][name]
         T = T_world_tag if T_world_tag is not None else self.locate_tag(s["tag"])
-        off = (np.linalg.inv(T) @ np.append(self.r.tcp(), 1))[:3]
+        off = (np.linalg.inv(T) @ np.append(self.r.tcp(K.PRESS), 1))[:3]
         s["offset"] = off.round(5).tolist()
         return off
 

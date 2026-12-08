@@ -62,18 +62,28 @@ TT_T = 7.0
 SH_UP = 37.5                            # shoulder axis above the turntable top
 SH_Z = TT_T + SH_UP                     # in the turntable frame (z = 0 underside)
 
-# head (head frame = wrist axis at origin, x forward, y = axis, z up)
-HEAD_X0, HEAD_X1 = 27.0, 74.0           # back, front of faceplate
-HEAD_Z0, HEAD_Z1 = -5.0, 46.0
-HEAD_Y = 20.25                          # half width: the round wrist hubs stick out like cheeks
-HEAD_R = 12.0                           # the cuteness parameter
-FACE_T = 3.0
-OLED_Z, OLED_WIN = 31.0, (25.0, 13.0)   # window centre height, (width, height)
-CAM_Z, CAM_LENS_D = 9.0, 14.0           # 32 x 32 mm USB camera board, lens centre height
-GRIP_AX = (40.0, -44.5)                 # gripper servo axis (x, z): level with the jaw bar, so it closes straight
-BEAK_X0, BEAK_X1 = 62.0, 102.0          # fixed upper beak
-BEAK_Z = -38.0                          # underside of the fixed beak (the grip surface)
-JAW_TIP_X = 98.0
+# head (head frame = wrist axis at origin, x forward, y = axis, z up): one rounded "pebble"
+HEAD_X0, HEAD_X1 = 27.0, 80.0           # back, front (face)
+HEAD_Z0, HEAD_Z1 = -36.0, 37.0
+HEAD_Y = 26.25                          # half width = outside of the side plates
+HEAD_R = 11.0                           # pebble roundness (keeps the front flat enough for the OLED)
+SHELL_T = 2.4
+FACE_Y, FACE_Z0, FACE_Z1, FACE_RR = 19.5, -15.0, 28.0, 8.0   # dark face patch (rounded rect)
+FACE_PROUD = 0.8                        # face patch stands this much proud of the shell
+OLED_Z, OLED_WIN = -1.5, (24.0, 13.0)   # 0.96" SSD1306 OLED: window centre height, (w, h) - low eyes, big forehead
+OLED_HOLES = (11.65, 11.9)              # +-y, +-z of its 4 mounting holes (measure your module)
+CAM_Z, CAM_LENS_D = 18.0, 9.0           # 32 x 32 mm USB camera board: lens in the forehead, high above the bill
+CAM_HOLES = 14.0                        # +- y and z of its mounting holes (28 mm square)
+CAM_BOARD_X = 72.5                      # front face of the camera board
+# gripper: servo upright behind the face, its axis level with the bill so the jaw closes squarely
+GRIP_AX = (43.0, -26.0)
+BEAK_X0, BEAK_X1 = 70.0, 101.0          # upper bill (coral), bolted under the face
+BEAK_Z = -27.0                          # underside of the upper bill = the fixed grip face
+BILL_TOP, BILL_Y = -16.0, 17.0
+VEE = 7.0                               # depth of the 90-degree groove under the bill and on the lip:
+                                        # a block turned 45 degrees seats its corner in it
+JAW_TIP_X, JAW_T = 103.0, 9.0           # lower bill (coral): wraps under the chin to the gripper horn
+CHIN_Z = HEAD_Z0 - 6.0                  # underside of the jaw's chin strap
 
 # ============================================================== helpers
 def box(x0, x1, y0, y1, z0, z1):
@@ -116,9 +126,9 @@ def to_link(m, L):      # servo frame -> link frame (axis at x = L, body toward 
 def to_tower(m, h):     # servo frame -> turntable frame (axis at height h, body hanging down)
     return warp(m, lambda x, y, z: (y, z + S_MID, x + h))
 
-def to_chin(m):         # servo frame -> head frame (gripper axis at GRIP_AX, body toward +x)
+def to_chin(m):         # servo frame -> head frame (gripper axis at GRIP_AX, body standing up)
     gx, gz = GRIP_AX
-    return warp(m, lambda x, y, z: (gx - x, z + S_MID, gz + y))
+    return warp(m, lambda x, y, z: (gx - y, z + S_MID, gz - x))
 
 LID_PTS = ((-24, 11), (-24, -11), (8, 11), (8, -11))     # lid screws, relative to the axis (along body, across)
 
@@ -227,81 +237,144 @@ def make_elbow_lid():   return link_lid(L1)
 def make_wrist_lid():   return link_lid(L2)
 
 # ============================================================== head (head frame = wrist axis)
-CHIN_LID_PTS = [(GRIP_AX[0] - a, GRIP_AX[1] + b) for a, b in LID_PTS]
-HEAD_PLATE_PTS = [(HEAD_X0 + 8, 30.0), (HEAD_X0 + 8, 4.0)]
+# One rounded pebble: cream shell (open on the -y side), a dark side plate closing that side (it is
+# also the idle cheek of the wrist, with its bearing), a dark face patch with the OLED eyes and the
+# camera as a little nose, and a coral two-part bill. The gripper servo stands upright inside,
+# its horn driving the lower bill through a slot in the head's underside.
+HEAD_PLATE_PTS = [(35.0, 24.0), (65.0, 25.0), (63.0, -28.0)]   # side plate screws (x, z)
+FACE_SCREWS = [(sy * 15.0, z) for sy in (-1, 1) for z in (-15.0, 22.0)]   # (y, z), M2 countersunk
+TONGUE = (74.0, 90.0, -8.0, 8.0, BEAK_Z + VEE + 0.6, BEAK_Z + VEE + 4.6)  # head boss the upper bill slides onto
 
-def head_outer():
-    return rbox(HEAD_X0, HEAD_X1 + HEAD_R, -HEAD_Y, HEAD_Y, HEAD_Z0, HEAD_Z1, HEAD_R) ^ box(-99, HEAD_X1 - FACE_T, -99, 99, -99, 99)
+def head_outer(grow=0.0):
+    return rbox(HEAD_X0 - grow, HEAD_X1 + grow, -HEAD_Y - grow, HEAD_Y + grow, HEAD_Z0 - grow, HEAD_Z1 + grow, HEAD_R + grow)
+
+def face_prism(grow=0.0, x0=50.0, x1=99.0):
+    """The face patch outline (rounded rectangle in y-z), extruded along x."""
+    w, h, r = FACE_Y + grow, (FACE_Z1 - FACE_Z0) / 2 + grow, max(FACE_RR + grow, 0.5)
+    zc = (FACE_Z0 + FACE_Z1) / 2
+    cs = CrossSection.batch_hull([circ(r, sx * (w - r), sz * (h - r)) for sx in (-1, 1) for sz in (-1, 1)])
+    return warp(cs.extrude(x1 - x0), lambda u, v, w_: (x0 + w_, u, zc + v))
+
+def xcyl(r, x0, x1, y=0.0, z=0.0, seg=24):
+    return Manifold.cylinder(x1 - x0, r, r, seg).rotate([0, 90, 0]).translate([x0, y, z])
+
+def zcyl(r, z0, z1, x=0.0, y=0.0, seg=24):
+    return Manifold.cylinder(z1 - z0, r, r, seg).translate([x, y, z0])
+
+def board_posts():
+    """M2 posts for the OLED and camera boards, from their boards forward to the face."""
+    oy, oz = OLED_HOLES
+    oled = [(sy * oy, OLED_Z + sz * oz) for sy in (-1, 1) for sz in (-1, 1)]
+    cam = [(sy * CAM_HOLES, CAM_Z + sz * CAM_HOLES) for sy in (-1, 1) for sz in (-1, 1)]
+    return [(y, z, HEAD_X1 - SHELL_T - 1.5) for y, z in oled] + [(y, z, CAM_BOARD_X) for y, z in cam]
+
+def jaw_clearance():
+    """Room inside the head for the lower bill's hub and arm as it opens (0..40 deg)."""
+    gx, gz = GRIP_AX
+    y0, y1 = Y_DRIVE_IN - 0.4, HEAD_Y - SHELL_T     # stays inside the side wall
+    hub = ycyl(11.0, y0, y1, gx, gz)
+    slot = rbox(gx - 9, gx + 24, y0, y1, HEAD_Z0 - 2, gz - 6, 2.0)
+    return Manifold.batch_hull([hub, slot])
 
 def make_head():
-    outer = head_outer()
-    inner = rbox(HEAD_X0 + 2.5, HEAD_X1 + 30, -HEAD_Y + 2.5, HEAD_Y - 2.5, HEAD_Z0 + 2.5, HEAD_Z1 - 2.5, HEAD_R - 2.5)
-    part = outer - inner
-    for ey in (-11.0, 11.0):                                                         # ears
-        part = part + (sphere(7.5, (44, ey, HEAD_Z1 - 2.0)) ^ box(-99, 99, -99, 99, HEAD_Z1 - 4, 99))
-    drive = Manifold.batch_hull([ydisc(HUB_R, Y_DRIVE_IN, Y_DRIVE_OUT),
-                                 rbox(HEAD_X0, HEAD_X0 + 16, Y_DRIVE_IN, Y_DRIVE_OUT, HEAD_Z0 + 2, HEAD_Z1 - 12, 4)])
+    outer, inner = head_outer(), head_outer(-SHELL_T)
+    shell = (outer - inner) ^ slab_y(Y_IDLE_IN, 99)
     gx, gz = GRIP_AX
-    chin = rbox(gx - S_OFF - 4, gx + S_L - S_OFF + 4, Y_CASE_BACK - 6, Y_WALL_P, gz - S_W / 2 - 3.5, HEAD_Z0 + 6, 6) ^ slab_y(Y_CASE_BACK, Y_WALL_P)
-    beak = rbox(BEAK_X0, BEAK_X1, -20, 20, BEAK_Z, BEAK_Z + 9, 4.0)
-    part = part + drive + chin + beak
-    # screw bosses for the idle-side plate (inside the -y wall) and the faceplate
+    # drive cheek on the wrist horn, blended into the back of the head above the jaw's hub
+    cheek = Manifold.batch_hull([ydisc(HUB_R, Y_DRIVE_IN, Y_DRIVE_OUT),
+                                 outer ^ box(HEAD_X0, HEAD_X0 + 18, Y_DRIVE_IN, Y_DRIVE_OUT, -6, 99)])
+    # sleeve that holds the upright gripper servo (it slides in from the open -y side)
+    env = to_chin(servo_env())
+    eb = env.bounding_box()
+    sleeve = box(eb[0] - 2.5, eb[3] + 2.5, -10.0, Y_DRIVE_IN - 0.4, eb[2] - 2.5, eb[5] + 2.5) ^ outer
+    # the servo's lower end pokes 1 mm out of the underside: a soft belly covers it
+    belly = rbox(eb[0] - 2.5, eb[3] + 1.5, -18.0, 18.0, eb[2] - 2.4, HEAD_Z0 + 8.0, 4.0)
+    part = shell + cheek + sleeve + (belly - head_outer(-SHELL_T))
+    # bosses: side plate screws, face screws (a ledge behind the face opening), board posts, bill tongue
     for x, z in HEAD_PLATE_PTS:
-        part = part + (ycyl(3.5, -HEAD_Y, -HEAD_Y + 9, x, z) ^ outer)
-    for z in (HEAD_Z0 + 8, HEAD_Z1 - 8):
-        for y in (-HEAD_Y + 7, HEAD_Y - 7):
-            part = part + (box(HEAD_X1 - FACE_T - 8, HEAD_X1 - FACE_T, y - 3.4, y + 3.4, z - 3.4, z + 3.4) ^ outer)
-    part = part - horn_cut(Y_DRIVE_IN) - ycyl(SWEEP_R, Y_IDLE_IN - 1, Y_DRIVE_IN, 0, 0)
-    part = part - to_chin(servo_env()) - pilots(CHIN_LID_PTS)
+        part = part + (ycyl(3.6, Y_IDLE_IN, Y_IDLE_IN + 8, x, z) ^ outer)
+    ledge = (face_prism(3.0) - face_prism(-3.5)) ^ (inner - head_outer(-SHELL_T - 2.2))
+    part = part + (ledge - box(73.5, 99, -18.4, 18.4, OLED_Z - 17.4, OLED_Z + 17.4))    # room for the OLED board
+    fp = face_prism(-0.01)
+    for y, z, x in board_posts():
+        post = xcyl(2.6, x, HEAD_X1 + 5, y, z) ^ inner
+        if not (post ^ fp).is_empty():          # posts inside the face opening belong to the faceplate
+            continue
+        part = part + post - xcyl(0.8, x - 1, x + 8, y, z, 12)
+    part = part + (box(*TONGUE[:2], *TONGUE[2:4], *TONGUE[4:]) - (box(-99, TONGUE[0] + 6, -99, 99, -99, 99) - outer))
+    # cuts
+    part = part - face_prism(0.0) - horn_cut(Y_DRIVE_IN) - ycyl(SWEEP_R, Y_IDLE_IN - 1, Y_DRIVE_IN, 0, 0)
+    part = part - env - jaw_clearance()
     for x, z in HEAD_PLATE_PTS:
-        part = part - ycyl(1.25, -HEAD_Y - 1, -HEAD_Y + 9, x, z, 16)
-    for z in (HEAD_Z0 + 8, HEAD_Z1 - 8):
-        for y in (-HEAD_Y + 7, HEAD_Y - 7):
-            part = part - Manifold.cylinder(12, 0.85, 0.85, 16).rotate([0, 90, 0]).translate([HEAD_X1 - FACE_T - 9, y, z])
-    part = part - rbox(HEAD_X0 - 2, HEAD_X0 + 4, -6, 6, HEAD_Z0 + 2, HEAD_Z0 + 12, 2)   # cable entry
-    part = part - rbox(gx + 8, gx + 22, -6, 6, HEAD_Z0 - 1, HEAD_Z0 + 4, 2)                # gripper cable
-    return part
+        part = part - ycyl(1.1, Y_IDLE_IN - 1, Y_IDLE_IN + 9, x, z, 16)                     # M2.5 self-tapping
+    for y, z in FACE_SCREWS:
+        part = part - xcyl(0.8, 60, HEAD_X1, y, z, 12)                                     # M2 self-tapping
+    part = part - zcyl(0.9, TONGUE[4] - 1, TONGUE[5] - 0.6, 86, 0, 12)                     # bill screw
+    part = part - rbox(HEAD_X0 - 2, HEAD_X0 + 4, -7, 7, 2, 14, 2)                           # cable entry
+    return part ^ slab_y(Y_IDLE_IN, 99)
 
 def make_head_plate():
-    plate = Manifold.batch_hull([ydisc(HUB_R, Y_IDLE_OUT, Y_IDLE_IN),
-                                 rbox(HEAD_X0, HEAD_X0 + 16, Y_IDLE_OUT, Y_IDLE_IN, HEAD_Z0 + 2, HEAD_Z1 - 12, 4)])
+    """Dark side plate: closes the head's -y side and is the wrist's idle cheek (6800ZZ bearing)."""
+    gx, gz = GRIP_AX
+    side = head_outer() ^ slab_y(Y_IDLE_OUT, Y_IDLE_IN)
+    plate = Manifold.batch_hull([ydisc(HUB_R, Y_IDLE_OUT, Y_IDLE_IN), side ^ box(-99, HEAD_X0 + 14, -99, 99, -99, 99)]) + side
+    plate = plate + ycyl(6.0, Y_IDLE_IN - 0.01, Y_CASE_BACK - S_CLR, gx, gz + 11.0)        # pad on the servo's back
     plate = plate - ycyl(BRG_OD / 2 + 0.1, Y_IDLE_IN - BRG_W, Y_IDLE_IN + 0.1) - ycyl(BRG_OD / 2 - 1.5, -99, 99)
     for x, z in HEAD_PLATE_PTS:
-        plate = plate - ycyl(1.6, -99, 99, x, z, 16)
+        plate = plate - ycyl(1.4, -99, 99, x, z, 16) - ycyl(2.7, Y_IDLE_OUT - 1, Y_IDLE_OUT + 1.6, x, z, 20)
     return plate
-
-def make_chin_lid():
-    gx, gz = GRIP_AX
-    return lid_part(CHIN_LID_PTS, (gx - S_OFF - 3, gx + S_L - S_OFF + 3), (gz - S_W / 2 - 2.5, gz + S_W / 2 + 2.5), (gx, gz))
 
 def make_faceplate():
-    x0 = HEAD_X1 - FACE_T
-    plate = (rbox(HEAD_X0, HEAD_X1 + HEAD_R, -HEAD_Y, HEAD_Y, HEAD_Z0, HEAD_Z1, HEAD_R)
-             ^ rbox(HEAD_X1 - 20, HEAD_X1, -HEAD_Y, HEAD_Y, HEAD_Z0, HEAD_Z1, 2.5) ^ box(x0, 999, -99, 99, -99, 99))
+    """Dark face patch: OLED window (eyes), camera lens hole (nose), 4 board posts behind."""
+    x0 = HEAD_X1 - SHELL_T
+    plate = (head_outer(FACE_PROUD) - head_outer(-SHELL_T)) ^ face_prism(-0.15)
+    plate = plate ^ box(55, 99, -99, 99, -99, 99)
     ow, oh = OLED_WIN
-    plate = plate - rbox(x0 - 1, HEAD_X1 + 1, -ow / 2, ow / 2, OLED_Z - oh / 2, OLED_Z + oh / 2, 2.6)
-    plate = plate - Manifold.cylinder(10, CAM_LENS_D / 2, CAM_LENS_D / 2, 40).rotate([0, 90, 0]).translate([x0 - 2, 0, CAM_Z])
-    for y in (-13.5, 13.5):                                                          # blush dimples
-        plate = plate - Manifold.cylinder(2, 3.0, 3.0, 32).rotate([0, 90, 0]).translate([HEAD_X1 - 0.6, y, OLED_Z - 13])
-    for dy in (-14, 14):                                                             # camera posts (M2)
-        for dz in (-14, 14):
-            post = Manifold.cylinder(6, 2.4, 2.4, 20).rotate([0, -90, 0]).translate([x0, dy, CAM_Z + dz])
-            plate = plate + post - Manifold.cylinder(8, 0.8, 0.8, 12).rotate([0, -90, 0]).translate([x0 + 0.5, dy, CAM_Z + dz])
-    for z in (HEAD_Z0 + 8, HEAD_Z1 - 8):
-        for y in (-HEAD_Y + 7, HEAD_Y - 7):
-            plate = plate - Manifold.cylinder(10, 1.1, 1.1, 16).rotate([0, 90, 0]).translate([x0 - 2, y, z])
+    plate = plate - rbox(x0 - 3, HEAD_X1 + 3, -ow / 2, ow / 2, OLED_Z - oh / 2, OLED_Z + oh / 2, 3.0)
+    plate = plate - xcyl(CAM_LENS_D / 2, x0 - 3, HEAD_X1 + 3, 0, CAM_Z, 40)
+    plate = plate + (xcyl(CAM_LENS_D / 2 + 1.6, HEAD_X1 - 1, HEAD_X1 + FACE_PROUD + 0.8, 0, CAM_Z, 40)
+                     - xcyl(CAM_LENS_D / 2, 0, 99, 0, CAM_Z, 40))                            # nose ring
+    fp = face_prism(-0.01)
+    for y, z, x in board_posts():
+        post = xcyl(2.6, x, HEAD_X1 - 0.5, y, z) ^ fp
+        if post.is_empty() or (xcyl(2.6, x, x + 1, y, z) ^ face_prism(-2.6)).is_empty():
+            continue
+        plate = plate + (post ^ head_outer(-0.5)) - xcyl(0.8, x - 1, x + 8, y, z, 12)
+    for y, z in FACE_SCREWS:
+        plate = plate - xcyl(1.1, 60, 99, y, z, 16) - xcyl(2.2, HEAD_X1 - 0.4, 99, y, z, 20)
     return plate
 
+def bill_shape(x0, x1, y, z0, z1, r=4.0):
+    """Duck-bill plan: full width at the back, narrower and round at the tip."""
+    return Manifold.batch_hull([rbox(x0, x0 + 12, -y, y, z0, z1, r), rbox(x1 - 14, x1, -(y - 2), y - 2, z0, z1, r)])
+
+def vee(z_face, up=True):
+    """90-degree groove along x, centred on y = 0, cut into a grip face at height z_face."""
+    tri = CrossSection([[(-VEE, 0.0), (VEE, 0.0), (0.0, VEE)]])
+    m = warp(tri.extrude(200), lambda u, v, w: (w - 50, u, z_face + (v if up else -v)))
+    return m
+
+def make_bill():
+    """Upper bill (coral): sits under the face on the head's tongue; its flat underside is the grip face."""
+    b = bill_shape(BEAK_X0, BEAK_X1, BILL_Y, BEAK_Z, BILL_TOP) - head_outer(0.2) - vee(BEAK_Z - 0.01, up=True)
+    b = b - box(TONGUE[0], TONGUE[1] + 0.3, TONGUE[2] - 0.3, TONGUE[3] + 0.3, TONGUE[4] - 0.3, TONGUE[5] + 0.3)
+    return b - zcyl(1.1, BEAK_Z - 1, TONGUE[5], 86, 0, 16) - zcyl(2.2, BEAK_Z - 1, BEAK_Z + 1.2, 86, 0, 20)
+
 def make_jaw():
-    """Lower beak in the jaw link frame (origin on the gripper axis, axes = head axes):
-    round hub on the gripper horn, an arm reaching forward, and a soft cross-bar that closes
-    up against the fixed beak."""
+    """Lower bill (coral) in the jaw link frame (origin on the gripper axis, axes = head axes).
+    Hub on the gripper horn inside the head -> arm out through the slot underneath -> chin strap
+    under the head -> riser in front of the chin -> lip that closes up under the upper bill.
+    The axis is level with the bill, so the lip swings away squarely (like the beak of v3)."""
     gx, gz = GRIP_AX
-    tx, tz = JAW_TIP_X - gx, BEAK_Z - 6.5 - gz
-    hub = ydisc(14, Y_DRIVE_IN, Y_DRIVE_OUT) - horn_cut(Y_DRIVE_IN)
-    arm = Manifold.batch_hull([ydisc(10, Y_DRIVE_IN, Y_DRIVE_OUT), ydisc(6.5, Y_DRIVE_IN, Y_DRIVE_OUT, tx - 14, tz)])
-    bar = rbox(tx - 18, tx + 4, -20, Y_DRIVE_OUT, tz - 6, tz + 6, 3.5)
-    return hub + arm + bar
+    y0, y1 = Y_DRIVE_IN, Y_DRIVE_IN + 4.5
+    xs0 = gx + 21.0                                   # strap starts clear of the belly
+    hub = ydisc(9.5, y0, y1, gx, gz) - horn_cut(y0, x=gx, z=gz)
+    arm = Manifold.batch_hull([ydisc(7.0, y0, y1, gx, gz), ydisc(3.5, y0, y1, xs0 + 3, CHIN_Z + 3.5)])
+    strap = rbox(xs0, HEAD_X1 + 6, -BILL_Y, y1, CHIN_Z, HEAD_Z0 - 0.4, 2.5)
+    riser = rbox(HEAD_X1 + 0.6, HEAD_X1 + 6, -BILL_Y, BILL_Y, CHIN_Z, BEAK_Z - 0.3, 2.5)
+    lip = bill_shape(HEAD_X1 + 0.6, JAW_TIP_X, BILL_Y, BEAK_Z - JAW_T, BEAK_Z - 0.3, 2.5) - vee(BEAK_Z - 0.29, up=False)
+    j = hub + arm + strap + riser + lip
+    return j.translate([-gx, 0, -gz])
 
 # ============================================================== fit test
 def make_fit_test():
@@ -314,7 +387,7 @@ def make_fit_test():
 # ============================================================== export
 def to_trimesh(m):
     mesh = m.to_mesh()
-    return trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts), process=True)
+    return trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts), process=False)
 
 # name: (builder, print rotation [deg xyz] or None, colour)
 PARTS = {
@@ -327,10 +400,10 @@ PARTS = {
     "forearm": (make_forearm, [-90, 0, 0], "cream"),
     "fore_plate": (make_fore_plate, [90, 0, 0], "ink"),
     "wrist_lid": (make_wrist_lid, [90, 0, 0], "ink"),
-    "head": (make_head, [-90, 0, 0], "cream"),
+    "head": (make_head, [90, 0, 0], "cream"),
     "head_plate": (make_head_plate, [90, 0, 0], "ink"),
-    "chin_lid": (make_chin_lid, [90, 0, 0], "ink"),
-    "faceplate": (make_faceplate, [0, 90, 0], "ink"),
+    "faceplate": (make_faceplate, [0, -90, 0], "ink"),
+    "bill": (make_bill, None, "coral"),
     "jaw": (make_jaw, [-90, 0, 0], "coral"),
     "fit_test": (make_fit_test, None, "cream"),
 }

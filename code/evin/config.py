@@ -17,22 +17,23 @@ DEFAULTS = {
     "camera": {"device": 0, "width": 640, "height": 480,
                "fx": None, "fy": None, "cx": None, "cy": None, "hfov_deg": 75, "dist": [0, 0, 0, 0, 0],
                "rotate_display": "none"},
-    "face": {"enabled": True, "i2c_address": 60},
+    "face": {"enabled": True, "i2c_address": 60, "driver": "ssd1306"},   # 0.96" OLED ("sh1106" for most 1.3" ones)
     "tags": {"dict": "DICT_4X4_50", "size_m": 0.030},
     "skills": {
-        "survey_pose_deg": [0, 90, -30, -115, 5],
+        "survey_pose_deg": [0, 90, -30, -125, 5],
         "grasp_pitch_deg": -90,
         "object_height_m": 0.024,       # height of the things you pick (top face is what the camera sees)
         "grasp_z_m": 0.013,             # TCP height when closing (centre of a 24 mm block)
         "approach_m": 0.05,
-        "safe_height_m": 0.11,          # travel height between picks
-        "place_lift_m": 0.010,
+        "safe_height_m": 0.08,          # travel height between picks (low enough to keep the beak pointing down)
+        "place_lift_m": 0.003,          # put it down (almost) on the surface before opening
         "target_radius_m": 0.035,
     },
     "targets": {"tray": {"tag": 1, "offset": [-0.065, 0.0, 0.012]}},
     "switches": {
         "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 120, -30, -110, 0],
-                   "pitch_deg": -15, "approach_m": 0.03, "depth_m": 0.022},
+                   "pitch_deg": -30, "approach_m": 0.03, "depth_m": 0.022,
+                   "gripper": 1.0},
     },
     "watchers": {
         # generic "watch a state, act on a change" rules (see evin/watcher.py)

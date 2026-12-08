@@ -77,14 +77,18 @@ def build(out="scene.xml"):
                 g.set("friction", "1.2 0.01 0.001"); g.set("condim", "4")
     # friendly eyes on the faceplate (the real ones are animated on the OLED)
     hb = names["face_link"]
-    for dy in (-0.0065, 0.0065):
-        sub(hb, "geom", type="ellipsoid", size="0.0008 0.0032 0.0045", pos=f"0.0004 {dy} 0", rgba="0.75 0.95 1 1",
+    sub(hb, "geom", type="box", size="0.0004 0.0125 0.0068", pos="-0.0034 0 0", rgba="0.04 0.05 0.07 1",
+        contype="0", conaffinity="0", group="1")                       # the OLED's black glass
+    for dy in (-0.0051, 0.0051):          # as drawn on the 0.96" OLED: 38 x 44 px eyes, 60 px apart
+        sub(hb, "geom", type="ellipsoid", size="0.0006 0.0032 0.0037", pos=f"-0.0027 {dy} 0", rgba="0.75 0.95 1 1",
             contype="0", conaffinity="0", group="1")
     for j in wb.iter("joint"):
         j.set("armature", "0.01")      # 345:1 gearbox -> large reflected rotor inertia
     wb.insert(0, ET.Element("geom", name="desk", type="plane", size="1 1 0.01", material="desk", contype="1", conaffinity="3"))
     wb.insert(0, ET.Element("light", pos="0.3 -0.3 0.9", dir="-0.25 0.3 -1", diffuse="0.45 0.45 0.45", specular="0.1 0.1 0.1", castshadow="true"))
     sub(wb, "camera", name="overview", pos="0.15 0.55 0.40", xyaxes="-0.97 0.24 0 -0.14 -0.56 0.82")
+    sub(names["camera_link"], "geom", type="cylinder", size="0.0043 0.0012", pos="-0.0028 0 0", zaxis="1 0 0",
+        rgba="0.08 0.08 0.1 1", contype="0", conaffinity="0", group="1")                       # the lens (nose)
     sub(names["camera_link"], "camera", name="head", xyaxes="0 -1 0 0 0 1", fovy="75")
     sub(names["tcp_link"], "site", name="tcp", size="0.003", rgba="1 0.3 0.3 0.6")
 
@@ -130,9 +134,9 @@ def build(out="scene.xml"):
     for j in JOINTS:
         grip = j == "gripper"
         lo, hi = m.jnt_range[m.joint(j).id]
-        # STS3215: 2.9 N m stall; the gripper runs with a 0.5 N m torque limit so it squeezes gently
-        sub(act, "position", name=j, joint=j, kp=3 if grip else 25, kv=0.08 if grip else 0.8,
-            forcerange="-0.5 0.5" if grip else "-2.9 2.9", forcelimited="true",
+        # STS3215: 2.9 N m stall; the gripper is limited to 2 N m (firm enough to carry a block, not crush it)
+        sub(act, "position", name=j, joint=j, kp=6 if grip else 25, kv=0.12 if grip else 0.8,
+            forcerange="-2.0 2.0" if grip else "-2.9 2.9", forcelimited="true",
             ctrlrange=f"{lo:.4f} {hi:.4f}", ctrllimited="true")
     kf = sub(root, "keyframe")
     nq_robot = len(JOINTS)

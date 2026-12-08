@@ -224,18 +224,18 @@ async function moveJoints(target, speed = 90 * D2R, settle = 0.2) {
   await wait(settle);
 }
 const armTo = (q4, speed, settle) => moveJoints([...q4, ctrl[4]], speed, settle);
-async function moveLine(p0, p1, pitch = -Math.PI / 2, speed = 0.04) {
+async function moveLine(p0, p1, pitch = -Math.PI / 2, speed = 0.04, tool = undefined) {
   const dist = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), t0 = now();
   for (;;) {
     check();
     const t = Math.min(1, (now() - t0) / Math.max(dist / speed, 0.05));
-    const q = K.ik(p0.map((v, i) => v + (p1[i] - v) * t), pitch);
+    const q = K.ik(p0.map((v, i) => v + (p1[i] - v) * t), pitch, true, tool);
     for (let i = 0; i < 4; i++) ctrl[i] = q[i];
     if (t >= 1) break;
     await nextFrame();
   }
 }
-async function gripper(open) { const q = Array.from(ctrl); q[4] = gripRad(open); await moveJoints(q, 2.5, 0.3); }
+async function gripper(open) { const q = Array.from(ctrl); q[4] = gripRad(open); await moveJoints(q, 1.6, 0.3); }   // slow squeeze, like the robot
 
 // ------------------------------------------------------------------ skills (same recipes as evin/skills.py, with
 // ground truth positions instead of the camera – the real skills run on the robot / --sim server)
@@ -269,18 +269,33 @@ const SLOTS = [[-0.018, 0.018], [0.018, -0.018], [-0.018, -0.018], [0.018, 0.018
 const trayPoint = (k = 4) => { const t = bodyPos("tray"); return [t[0] + SLOTS[k][0], t[1] + SLOTS[k][1], t[2] + 0.012]; };
 const inTray = (c) => { const p = bodyPos(c), t = bodyPos("tray"); return Math.abs(p[0] - t[0]) < 0.042 && Math.abs(p[1] - t[1]) < 0.042; };
 
-async function pressCooker() {
-  const sw = info.switches.cooker, s = id(OBJ.SITE, "lever_tip");
-  // where you'd teach it on the real arm: the lever's free end (4 mm in from the edge, 4 mm down)
-  const tip = Array.from(d.site_xpos.subarray(3 * s, 3 * s + 3)), hinge = bodyPos("lever");
+let pressPoint = null;      // taught like scripts/teach.py: lower the bill tip onto the lever until it gives
+async function teachPress(sw, pitch) {
+  const s = id(OBJ.SITE, "lever_tip"), tip = Array.from(d.site_xpos.subarray(3 * s, 3 * s + 3)), hinge = bodyPos("lever");
   const ux = tip[0] - hinge[0], uy = tip[1] - hinge[1], n = Math.hypot(ux, uy);
-  const P = [tip[0] + 0.004 * ux / n, tip[1] + 0.004 * uy / n, tip[2] - 0.004], pitch = sw.pitch_deg * D2R;
-  const A = add(P, sw.approach_m), Dn = add(P, -sw.depth_m);
-  await armTo(sw.observe_pose_deg.slice(0, 4).map((v) => v * D2R), undefined, 0.3);
-  await gripper(0);
-  await armTo(K.ik(A, pitch));
-  await moveLine(A, Dn, pitch, 0.02); await wait(0.4); await moveLine(Dn, A, pitch, 0.04);
-  await armTo(sw.observe_pose_deg.slice(0, 4).map((v) => v * D2R), undefined, 0.3);
+  const PRESS = K.G.PRESS;
+  let p = [tip[0] + 0.004 * ux / n, tip[1] + 0.004 * uy / n, tip[2] + 0.04];
+  await armTo(K.ik(p, pitch, true, PRESS));
+  const a0 = d.qpos[qadr("lever_hinge")];
+  while (d.qpos[qadr("lever_hinge")] > a0 - 0.5 * D2R && p[2] > tip[2] - 0.03) {
+    p = [p[0], p[1], p[2] - 0.001];
+    const q = K.ik(p, pitch, true, PRESS); for (let i = 0; i < 4; i++) ctrl[i] = q[i];
+    await wait(0.04);
+  }
+  const top = add(p, 0.04); await moveLine(p, top, pitch, 0.04, PRESS);
+  return p;
+}
+
+async function pressCooker() {
+  const sw = info.switches.cooker, pitch = sw.pitch_deg * D2R;
+  const observe = sw.observe_pose_deg.slice(0, 4).map((v) => v * D2R);
+  await armTo(observe, undefined, 0.3);
+  await gripper(sw.gripper ?? 1);                 // beak open: the rigid upper bill presses
+  if (!pressPoint) pressPoint = await teachPress(sw, pitch);
+  const P = pressPoint, A = add(P, sw.approach_m), Dn = add(P, -sw.depth_m), PRESS = K.G.PRESS;
+  await armTo(K.ik(A, pitch, true, PRESS));
+  await moveLine(A, Dn, pitch, 0.02, PRESS); await wait(0.4); await moveLine(Dn, A, pitch, 0.04, PRESS);
+  await armTo(observe, undefined, 0.3);
 }
 
 async function wave() {
@@ -420,7 +435,7 @@ async function main() {
     catch (e) { toast("⚠ " + e.message); }
   };
   $("stop").onclick = async () => { stopFlag = true; try { await post("/api/stop"); } catch (e) {} toast("stopped"); };
-  window.evinTwin = { K, d, m, mj, ctrl, qadr, run, SKILLS, bodyPos, inTray, get cooking() { return cooking; }, get busy() { return busy; }, setCooker, trip, pick, place, trayPoint };
+  window.evinTwin = { K, d, m, mj, ctrl, qadr, goAbove, vertical, gripper, run, SKILLS, bodyPos, inTray, get cooking() { return cooking; }, get busy() { return busy; }, setCooker, trip, pick, place, trayPoint };
   requestAnimationFrame(loop);
 }
 main();
