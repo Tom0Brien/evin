@@ -23,13 +23,13 @@ TRAY_POS = (0.120, -0.120)          # tray centre on the desk
 TRAY_HALF = 0.055                   # 110 mm tray: room for three blocks side by side
 TRAY_TAG_X = TRAY_HALF + 0.025      # tag just beyond its +x wall
 TRAY_TAG_ID = 1
-COOKER_POS = (-0.03, 0.255)          # cooker centre; it is turned so its front faces the robot     # front of the cooker faces the robot
+COOKER_POS = (-0.03, 0.30)           # cooker centre; it is turned so its front faces the robot     # front of the cooker faces the robot
 LEVER_UP, LEVER_DOWN, LATCH_AT = np.radians(18), np.radians(-12), np.radians(-8)
 TAG_SIZE = 0.030                    # black square of the printed tags (m)
 COOKER_TAG_ID = 0
 
 JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "gripper")
-HOME = np.radians([0, 95, -120, -40, 0])
+HOME = np.radians([0, 100, -115, -45, 0])
 
 def tag_png(path, tag_id, px=240):
     d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)

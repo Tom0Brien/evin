@@ -6,73 +6,96 @@
   <material name="coral"><color rgba="0.97 0.52 0.43 1"/></material>
   <material name="white"><color rgba="0.99 0.99 0.98 1"/></material>
   <material name="eye"><color rgba="0.17 0.18 0.23 1"/></material>
-  <material name="servo"><color rgba="0.12 0.12 0.14 1"/></material>
+  <material name="servo"><color rgba="0.07 0.07 0.08 1"/></material>
+  <material name="horn"><color rgba="0.72 0.74 0.78 1"/></material>
 
   <link name="base_link">
-    <inertial><origin xyz="-0.00403171 -4.16053e-14 0.0183442"/><mass value="0.15321"/>
-      <inertia ixx="1.2619e-04" ixy="-1.6392e-15" ixz="3.1307e-06" iyy="1.3568e-04" iyz="-1.0115e-15" izz="2.2427e-04"/></inertial>
+    <inertial><origin xyz="-0.00221978 -4.61045e-12 0.00827972"/><mass value="0.84484"/>
+      <inertia ixx="1.7968e-03" ixy="-2.1599e-13" ixz="2.1550e-05" iyy="1.9030e-03" iyz="-2.7661e-14" izz="3.5322e-03"/></inertial>
+    <visual><geometry><mesh filename="foot.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <visual><geometry><mesh filename="base.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <collision><geometry><mesh filename="base.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+    <visual><geometry><mesh filename="servo_base.stl" scale="0.001 0.001 0.001"/></geometry><material name="servo"/></visual>
+    <collision><origin xyz="0.0770763 0.0445 -0.0004"/><geometry><box size="0.01 0.01 0.0032"/></geometry></collision>
+    <collision><origin xyz="5.44968e-18 0.089 -0.0004"/><geometry><box size="0.01 0.01 0.0032"/></geometry></collision>
+    <collision><origin xyz="-0.0770763 0.0445 -0.0004"/><geometry><box size="0.01 0.01 0.0032"/></geometry></collision>
+    <collision><origin xyz="-0.0770763 -0.0445 -0.0004"/><geometry><box size="0.01 0.01 0.0032"/></geometry></collision>
+    <collision><origin xyz="-1.6349e-17 -0.089 -0.0004"/><geometry><box size="0.01 0.01 0.0032"/></geometry></collision>
+    <collision><origin xyz="0.0770763 -0.0445 -0.0004"/><geometry><box size="0.01 0.01 0.0032"/></geometry></collision>
   </link>
   <link name="turntable_link">
-    <inertial><origin xyz="8.47036e-13 -8.42554e-05 0.0255425"/><mass value="0.09295"/>
-      <inertia ixx="4.8891e-05" ixy="-1.2253e-15" ixz="-7.3463e-16" iyy="4.8480e-05" iyz="6.9992e-07" izz="4.0357e-05"/></inertial>
+    <inertial><origin xyz="-2.92832e-05 -0.000106198 0.0255437"/><mass value="0.09297"/>
+      <inertia ixx="4.8967e-05" ixy="-6.8039e-08" ixz="-1.7814e-08" iyy="4.8506e-05" iyz="6.9093e-07" izz="4.0467e-05"/></inertial>
     <visual><geometry><mesh filename="turntable.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <collision><geometry><mesh filename="turntable.stl" scale="0.001 0.001 0.001"/></geometry></collision>
     <visual><geometry><mesh filename="shoulder_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="shoulder_lid.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+    <visual><geometry><mesh filename="servo_shoulder.stl" scale="0.001 0.001 0.001"/></geometry><material name="servo"/></visual>
+    <visual><geometry><mesh filename="horn_base.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
   </link>
   <link name="upper_arm_link">
-    <inertial><origin xyz="0.0807486 -0.000552316 0.000103323"/><mass value="0.12223"/>
-      <inertia ixx="3.2756e-05" ixy="-9.0445e-07" ixz="3.1439e-07" iyy="1.8017e-04" iyz="-6.9754e-09" izz="1.9127e-04"/></inertial>
+    <inertial><origin xyz="0.0795896 -0.000779313 -9.90735e-06"/><mass value="0.12430"/>
+      <inertia ixx="3.3916e-05" ixy="-4.0825e-06" ixz="-2.1677e-08" iyy="1.9046e-04" iyz="9.5968e-10" izz="2.0223e-04"/></inertial>
     <visual><geometry><mesh filename="upper_arm.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <collision><geometry><mesh filename="upper_arm.stl" scale="0.001 0.001 0.001"/></geometry></collision>
     <visual><geometry><mesh filename="upper_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="upper_plate.stl" scale="0.001 0.001 0.001"/></geometry></collision>
     <visual><geometry><mesh filename="elbow_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="elbow_lid.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+    <visual><geometry><mesh filename="cable_drum.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
+    <collision><geometry><mesh filename="cable_drum.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+    <visual><geometry><mesh filename="servo_elbow.stl" scale="0.001 0.001 0.001"/></geometry><material name="servo"/></visual>
+    <visual><geometry><mesh filename="horn_shoulder.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
   </link>
   <link name="forearm_link">
-    <inertial><origin xyz="0.0749747 -0.000504109 9.07983e-05"/><mass value="0.11448"/>
-      <inertia ixx="3.0238e-05" ixy="-5.9532e-07" ixz="2.5054e-07" iyy="1.4387e-04" iyz="-5.2402e-09" izz="1.5403e-04"/></inertial>
+    <inertial><origin xyz="0.0738645 -0.000753933 -8.43806e-06"/><mass value="0.11636"/>
+      <inertia ixx="3.1385e-05" ixy="-3.5454e-06" ixz="-1.6571e-08" iyy="1.5265e-04" iyz="7.4024e-10" izz="1.6353e-04"/></inertial>
     <visual><geometry><mesh filename="forearm.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <collision><geometry><mesh filename="forearm.stl" scale="0.001 0.001 0.001"/></geometry></collision>
     <visual><geometry><mesh filename="fore_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="fore_plate.stl" scale="0.001 0.001 0.001"/></geometry></collision>
     <visual><geometry><mesh filename="wrist_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="wrist_lid.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+    <visual><geometry><mesh filename="cable_drum.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
+    <collision><geometry><mesh filename="cable_drum.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+    <visual><geometry><mesh filename="servo_wrist.stl" scale="0.001 0.001 0.001"/></geometry><material name="servo"/></visual>
+    <visual><geometry><mesh filename="horn_elbow.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
   </link>
   <link name="head_link">
-    <inertial><origin xyz="0.0471226 -0.000656015 -0.00587618"/><mass value="0.11463"/>
-      <inertia ixx="5.8061e-05" ixy="9.4291e-08" ixz="-6.2257e-06" iyy="8.5541e-05" iyz="-3.4034e-07" izz="6.9239e-05"/></inertial>
+    <inertial><origin xyz="0.0465794 -0.000951338 -0.00584097"/><mass value="0.11580"/>
+      <inertia ixx="5.9009e-05" ixy="-1.6944e-06" ixz="-5.9368e-06" iyy="8.8767e-05" iyz="-2.1925e-07" izz="7.3505e-05"/></inertial>
     <visual><geometry><mesh filename="head.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <visual><geometry><mesh filename="head_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <visual><geometry><mesh filename="faceplate.stl" scale="0.001 0.001 0.001"/></geometry><material name="eye"/></visual>
     <visual><geometry><mesh filename="bill.stl" scale="0.001 0.001 0.001"/></geometry><material name="coral"/></visual>
+    <visual><geometry><mesh filename="cable_drum.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="servo_grip.stl" scale="0.001 0.001 0.001"/></geometry><material name="servo"/></visual>
+    <visual><geometry><mesh filename="horn_wrist.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
     <collision><origin xyz="0.0535 0 -0.002"/><geometry><box size="0.053 0.0525 0.068"/></geometry></collision>
     <collision><origin xyz="0.0905 0 -0.0215"/><geometry><box size="0.021 0.03 0.011"/></geometry></collision>
   </link>
   <link name="jaw_link">
-    <inertial><origin xyz="0.0376976 0.00368887 -0.0079438"/><mass value="0.00597"/>
-      <inertia ixx="9.1157e-07" ixy="5.1796e-07" ixz="-2.8033e-08" iyy="1.5321e-06" iyz="-3.5539e-08" izz="2.1736e-06"/></inertial>
+    <inertial><origin xyz="0.0396616 0.00276612 -0.00832533"/><mass value="0.00566"/>
+      <inertia ixx="7.9850e-07" ixy="3.2061e-07" ixz="-1.1081e-07" iyy="1.0864e-06" iyz="2.8350e-09" izz="1.6549e-06"/></inertial>
     <visual><geometry><mesh filename="jaw.stl" scale="0.001 0.001 0.001"/></geometry><material name="coral"/></visual>
+    <visual><geometry><mesh filename="horn_grip.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
     <collision><origin xyz="0.04 0 -0.0055"/><geometry><box size="0.04 0.04 0.009"/></geometry></collision>
   </link>
   <joint name="base_yaw" type="revolute"><parent link="base_link"/><child link="turntable_link"/>
-    <origin xyz="0 0 0.042"/><axis xyz="0 0 1"/>
+    <origin xyz="0 0 0.05"/><axis xyz="0 0 1"/>
     <limit lower="-2.6180" upper="2.6180" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
   </joint>
   <joint name="shoulder_pitch" type="revolute"><parent link="turntable_link"/><child link="upper_arm_link"/>
     <origin xyz="0 0 0.0445"/><axis xyz="0 -1 0"/>
-    <limit lower="-0.3491" upper="3.1416" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
+    <limit lower="-0.2618" upper="2.8798" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
   </joint>
   <joint name="elbow_pitch" type="revolute"><parent link="upper_arm_link"/><child link="forearm_link"/>
     <origin xyz="0.12 0 0"/><axis xyz="0 -1 0"/>
-    <limit lower="-2.6180" upper="2.6180" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
+    <limit lower="-2.0071" upper="2.0071" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
   </joint>
   <joint name="wrist_pitch" type="revolute"><parent link="forearm_link"/><child link="head_link"/>
     <origin xyz="0.11 0 0"/><axis xyz="0 -1 0"/>
-    <limit lower="-2.0944" upper="2.0944" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
+    <limit lower="-1.6581" upper="1.5708" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
   </joint>
   <joint name="gripper" type="revolute"><parent link="head_link"/><child link="jaw_link"/>
     <origin xyz="0.043 0 -0.026"/><axis xyz="0 1 0"/>

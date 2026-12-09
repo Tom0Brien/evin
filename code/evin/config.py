@@ -19,7 +19,7 @@ DEFAULTS = {
                "rotate_display": "none"},
     "tags": {"dict": "DICT_4X4_50", "size_m": 0.030},
     "skills": {
-        "survey_pose_deg": [0, 90, -30, -125, 5],
+        "survey_pose_deg": [0, 120, -90, -95, 5],
         "grasp_pitch_deg": -90,
         "object_height_m": 0.024,       # height of the things you pick (top face is what the camera sees)
         "grasp_z_m": 0.013,             # TCP height when closing (centre of a 24 mm block)
@@ -32,14 +32,14 @@ DEFAULTS = {
     # doesn't land on the one before
     "targets": {"tray": {"tag": 1, "offset": [-0.08, 0.0, 0.012], "slot_m": 0.032}},
     "switches": {
-        "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 120, -30, -110, 0],
-                   "pitch_deg": -30, "approach_m": 0.03, "depth_m": 0.022,
+        "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 150, -80, -90, 0],
+                   "pitch_deg": -45, "approach_m": 0.03, "depth_m": 0.022,
                    "gripper": 1.0},
     },
     "watchers": {
         # generic "watch a state, act on a change" rules (see evin/watcher.py)
         "cooker": {"enabled": False, "onnx": "models/cooker_state.onnx", "labels": ["off", "on", "unknown"],
-                   "observe_pose_deg": [96, 120, -30, -110, 0], "trigger": {"from": "on", "to": "off"},
+                   "observe_pose_deg": [96, 150, -80, -90, 0], "trigger": {"from": "on", "to": "off"},
                    "action": {"skill": "press_switch", "args": {"name": "cooker"}}, "verify_label": "on",
                    "debounce_s": 4.0, "min_confidence": 0.85, "window_min": 25,
                    "max_actions": 2, "min_gap_s": 120},

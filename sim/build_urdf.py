@@ -19,6 +19,7 @@ os.makedirs(MESH, exist_ok=True)
 
 PLA = 0.45e-3          # g/mm^3: chunky parts printed with 3 walls + 15 % gyroid infill
 SERVO_G = 55.0         # STS3215
+BALLAST_G = 600.0      # steel set into the foot
 
 GX, GZ = C.GRIP_AX
 TCP = (93.0, 0.0, C.BEAK_Z - 18.0)                 # centre of a 24 mm block in front of the face; 6 mm under the bill (room for a cube turned 45 deg)
@@ -28,7 +29,9 @@ def servo_box_link(L):      # servo body in a link frame (axis at x = L, body to
     return ((L - (C.S_L / 2 - C.S_OFF), 0.0, 0.0), (C.S_L, C.S_H, C.S_W), SERVO_G)
 
 BOXES = {
-    "base_link": [((-(C.S_L / 2 - C.S_OFF), 0, C.BASE_FACE - C.S_H / 2), (C.S_L, C.S_W, C.S_H), SERVO_G)],
+    "base_link": [((-(C.S_L / 2 - C.S_OFF), 0, C.FOOT_T + C.BASE_FACE - C.S_H / 2), (C.S_L, C.S_W, C.S_H), SERVO_G),
+                  ((0, 0, C.FOOT_T / 2), (170, 170, C.BALLAST_D), BALLAST_G),        # steel in the foot
+                  ((C.ADAPTER[0], 0, C.FOOT_T + 6), (33, 42, 10), 16.0)],             # bus adapter
     "turntable_link": [((0, 0, C.SH_Z - (C.S_L / 2 - C.S_OFF)), (C.S_W, C.S_H, C.S_L), SERVO_G)],
     "upper_arm_link": [servo_box_link(C.L1)],
     "forearm_link": [servo_box_link(C.L2)],
@@ -43,18 +46,9 @@ def vee_boxes(xc, lx, z_face, z_back, gx, gz):
     return [((xc - gx, sy * (C.VEE + w / 2), (z_face + z_back) / 2 - gz), (lx, w, abs(t))) for sy in (-1, 1)] + \
            [((xc - gx, 0, (z_face + v + z_back) / 2 - gz), (lx, 2 * C.VEE, abs(t) - C.VEE))]
 
-# simple collision primitives where a convex hull would be wrong (head + beak + jaw)
-PRIM = {
-    # the pebble as three stacked boxes (its rounded chin matters: blocks are held just in front of it)
-    "head_link": [(((C.HEAD_X0 + C.HEAD_X1) / 2, 0, (C.BEAK_Z + C.HEAD_Z1) / 2), (C.HEAD_X1 - C.HEAD_X0, 2 * C.HEAD_Y, C.HEAD_Z1 - C.BEAK_Z)),
-                  (((C.HEAD_X0 + C.HEAD_X1 - 3) / 2, 0, (C.BEAK_Z + C.HEAD_Z0 + 3) / 2), (C.HEAD_X1 - 3 - C.HEAD_X0, 2 * C.HEAD_Y - 6, C.BEAK_Z - C.HEAD_Z0 - 3)),
-                  (((C.HEAD_X0 + C.HEAD_X1 - C.HEAD_R) / 2, 0, C.HEAD_Z0 + 1.5), (C.HEAD_X1 - C.HEAD_R - C.HEAD_X0, 2 * C.HEAD_Y - 10, 3)),
-                  ] + vee_boxes((C.HEAD_X1 + C.BEAK_X1) / 2, C.BEAK_X1 - C.HEAD_X1, C.BEAK_Z, C.BILL_TOP, 0, 0),
-    # jaw (frame = gripper axis): lip, riser in front of the chin, chin strap
-    "jaw_link": vee_boxes((C.HEAD_X1 + C.JAW_TIP_X) / 2, C.JAW_TIP_X - C.HEAD_X1, C.BEAK_Z - 0.3, C.BEAK_Z - C.JAW_T, GX, GZ) + [
-                 ((C.HEAD_X1 + 3.3 - GX, 0, (C.CHIN_Z + C.BEAK_Z) / 2 - GZ), (5.4, 2 * C.BILL_Y, C.BEAK_Z - C.CHIN_Z)),
-                 (((GX + 21 + C.HEAD_X1 + 6) / 2 - GX, 0, (C.CHIN_Z + C.HEAD_Z0) / 2 - GZ), (C.HEAD_X1 + 6 - GX - 21, 2 * C.BILL_Y, C.HEAD_Z0 - C.CHIN_Z))],
-}
+# simple collision primitives where a convex hull would be wrong (head + beak + jaw).
+# (A finer stack of boxes with the vee grooves held slightly better in a pure grasp test but
+#  broke the switch press and the tidy-up run, so the plain boxes stay.)
 PRIM = {
     "head_link": [(((C.HEAD_X0 + C.HEAD_X1) / 2, 0, (C.HEAD_Z0 + C.HEAD_Z1) / 2), (C.HEAD_X1 - C.HEAD_X0, 2 * C.HEAD_Y, C.HEAD_Z1 - C.HEAD_Z0)),
                   (((C.HEAD_X1 + C.BEAK_X1) / 2, 0, (C.BEAK_Z + C.BILL_TOP) / 2), (C.BEAK_X1 - C.HEAD_X1, 2 * C.BILL_Y - 4, C.BILL_TOP - C.BEAK_Z))],
@@ -80,12 +74,16 @@ def inertial(mesh, boxes):
 
 def link_xml(name, meshes):
     import trimesh
-    M, com, I = inertial(trimesh.util.concatenate([m for _, m, _ in meshes]), BOXES[name])
+    printed = [m for _, m, col in meshes if col not in ("servo", "horn")]       # servo mass is in BOXES
+    M, com, I = inertial(trimesh.util.concatenate(printed), BOXES[name])
     x = ""
     for stl, _, col in meshes:
         x += f'\n    <visual><geometry><mesh filename="{stl}" scale="0.001 0.001 0.001"/></geometry><material name="{col}"/></visual>'
-        if name not in PRIM:
+        if name not in PRIM and col not in ("servo", "horn") and stl != "foot.stl":
             x += f'\n    <collision><geometry><mesh filename="{stl}" scale="0.001 0.001 0.001"/></geometry></collision>'
+    if name == "base_link":         # the foot touches the desk only through its rubber bumpers
+        for px, py in C.FOOT_PADS:
+            x += f'\n    <collision><origin xyz="{f(np.array([px, py, -C.PAD_H / 2 + 0.6]) / 1000)}"/><geometry><box size="{f(np.array([10, 10, C.PAD_H + 1.2]) / 1000)}"/></geometry></collision>'
     for c, s in PRIM.get(name, []):
         x += f'\n    <collision><origin xyz="{f(np.array(c)/1000)}"/><geometry><box size="{f(np.array(s)/1000)}"/></geometry></collision>'
     return f"""
@@ -107,13 +105,14 @@ def fixed_xml(name, parent, xyz):
   <link name="{name}"/>
   <joint name="{name}_fixed" type="fixed"><parent link="{parent}"/><child link="{name}"/><origin xyz="{f(np.array(xyz)/1000)}"/></joint>"""
 
-LIMITS = {"base_yaw": (-150, 150), "shoulder_pitch": (-20, 180), "elbow_pitch": (-150, 150),
-          "wrist_pitch": (-120, 120), "gripper": (-2, 60)}
+# collision-free ranges found by cad/verify.py (each joint swept with the real meshes, servos and horns)
+LIMITS = {"base_yaw": (-150, 150), "shoulder_pitch": (-15, 165), "elbow_pitch": (-115, 115),
+          "wrist_pitch": (-95, 90), "gripper": (-2, 60)}
 
 def build():
     raw = {}
     for name, (fn, _, col) in C.PARTS.items():
-        if name == "fit_test":
+        if name in ("fit_test", "cable_drum"):
             continue
         m = C.to_trimesh(fn())
         m.export(os.path.join(MESH, f"{name}.stl"))
@@ -121,19 +120,39 @@ def build():
     for old in os.listdir(MESH):
         if old[:-4] not in raw:
             os.remove(os.path.join(MESH, old))
+    raw["base"][1].apply_translation([0, 0, C.FOOT_T])
+    raw["base"][1].export(os.path.join(MESH, "base.stl"))
+    def extra(name, man, col):
+        m = C.to_trimesh(man)
+        m.export(os.path.join(MESH, f"{name}.stl"))
+        return (f"{name}.stl", m, col)
+    drum = extra("cable_drum", C.drum_on_plate(C.make_cable_drum()), "white")
+    case, horn = C.servo_model()
+    sv = {
+        "base": (case.translate([0, 0, C.BASE_FACE + C.FOOT_T]), horn.translate([0, 0, C.BASE_FACE + C.FOOT_T])),
+        "shoulder": (C.to_tower(case, C.SH_Z), C.to_tower(horn, C.SH_Z)),
+        "elbow": (C.to_link(case, C.L1), C.to_link(horn, C.L1)),
+        "wrist": (C.to_link(case, C.L2), C.to_link(horn, C.L2)),
+        "grip": (C.to_chin(case), C.to_chin(horn)),
+    }
+    # the horn turns with the output shaft, so it belongs to the child link (moved into that link's frame)
+    child_origin = {"base": (0, 0, C.FOOT_T + C.TT_UNDER), "shoulder": (0, 0, C.SH_Z), "elbow": (C.L1, 0, 0),
+                    "wrist": (C.L2, 0, 0), "grip": (GX, 0, GZ)}
+    servos = {k: [extra(f"servo_{k}", c, "servo")] for k, (c, h) in sv.items()}
+    horns = {k: [extra(f"horn_{k}", h.translate([-v for v in child_origin[k]]), "horn")] for k, (c, h) in sv.items()}
     links = {
-        "base_link": [raw["base"]],
-        "turntable_link": [raw["turntable"], raw["shoulder_lid"]],
-        "upper_arm_link": [raw["upper_arm"], raw["upper_plate"], raw["elbow_lid"]],
-        "forearm_link": [raw["forearm"], raw["fore_plate"], raw["wrist_lid"]],
-        "head_link": [raw["head"], raw["head_plate"], raw["faceplate"], raw["bill"]],
-        "jaw_link": [raw["jaw"]],
+        "base_link": [raw["foot"], raw["base"]] + servos["base"],
+        "turntable_link": [raw["turntable"], raw["shoulder_lid"]] + servos["shoulder"] + horns["base"],
+        "upper_arm_link": [raw["upper_arm"], raw["upper_plate"], raw["elbow_lid"], drum] + servos["elbow"] + horns["shoulder"],
+        "forearm_link": [raw["forearm"], raw["fore_plate"], raw["wrist_lid"], drum] + servos["wrist"] + horns["elbow"],
+        "head_link": [raw["head"], raw["head_plate"], raw["faceplate"], raw["bill"], drum] + servos["grip"] + horns["wrist"],
+        "jaw_link": [raw["jaw"]] + horns["grip"],
     }
     body = "".join(link_xml(n, ms) for n, ms in links.items())
     r = np.radians
     L = {k: (r(a), r(b)) for k, (a, b) in LIMITS.items()}
     up = (0, -1, 0)                          # + raises, for every pitch joint
-    joints = (joint_xml("base_yaw", "base_link", "turntable_link", (0, 0, C.TT_UNDER), (0, 0, 1), *L["base_yaw"])
+    joints = (joint_xml("base_yaw", "base_link", "turntable_link", (0, 0, C.FOOT_T + C.TT_UNDER), (0, 0, 1), *L["base_yaw"])
               + joint_xml("shoulder_pitch", "turntable_link", "upper_arm_link", (0, 0, C.SH_Z), up, *L["shoulder_pitch"])
               + joint_xml("elbow_pitch", "upper_arm_link", "forearm_link", (C.L1, 0, 0), up, *L["elbow_pitch"])
               + joint_xml("wrist_pitch", "forearm_link", "head_link", (C.L2, 0, 0), up, *L["wrist_pitch"])
@@ -147,14 +166,15 @@ def build():
   <material name="coral"><color rgba="0.97 0.52 0.43 1"/></material>
   <material name="white"><color rgba="0.99 0.99 0.98 1"/></material>
   <material name="eye"><color rgba="0.17 0.18 0.23 1"/></material>
-  <material name="servo"><color rgba="0.12 0.12 0.14 1"/></material>
+  <material name="servo"><color rgba="0.07 0.07 0.08 1"/></material>
+  <material name="horn"><color rgba="0.72 0.74 0.78 1"/></material>
 {body}{joints}{fixed}
 </robot>
 """
     path = os.path.join(OUT, "evin.urdf")
     open(path, "w").write(urdf)
     geom = {"units": "m", "joints": list(LIMITS), "limits_deg": LIMITS,
-            "BASE_Z": C.TT_UNDER / 1000, "SH_Z": C.SH_Z / 1000, "L1": C.L1 / 1000, "L2": C.L2 / 1000,
+            "BASE_Z": (C.FOOT_T + C.TT_UNDER) / 1000, "SH_Z": C.SH_Z / 1000, "L1": C.L1 / 1000, "L2": C.L2 / 1000,
             "TCP": [v / 1000 for v in TCP], "PRESS": [C.BEAK_X1 / 1000, 0.0, (C.BEAK_Z + 3.0) / 1000], "CAM": [v / 1000 for v in CAM],
             "GRIP_CLOSED_RAD": float(np.radians(-1)), "GRIP_OPEN_RAD": float(np.radians(55))}
     gp = os.path.normpath(os.path.join(HERE, "..", "code", "evin", "geometry.json"))

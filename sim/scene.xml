@@ -1,20 +1,32 @@
 <mujoco model="evin_desk">
   <compiler angle="radian" meshdir="robot/meshes/" texturedir="robot/" />
   <asset>
+    <mesh name="foot" content_type="model/stl" file="foot.stl" scale="0.001 0.001 0.001" />
     <mesh name="base" content_type="model/stl" file="base.stl" scale="0.001 0.001 0.001" />
+    <mesh name="servo_base" content_type="model/stl" file="servo_base.stl" scale="0.001 0.001 0.001" />
     <mesh name="turntable" content_type="model/stl" file="turntable.stl" scale="0.001 0.001 0.001" />
     <mesh name="shoulder_lid" content_type="model/stl" file="shoulder_lid.stl" scale="0.001 0.001 0.001" />
+    <mesh name="servo_shoulder" content_type="model/stl" file="servo_shoulder.stl" scale="0.001 0.001 0.001" />
+    <mesh name="horn_base" content_type="model/stl" file="horn_base.stl" scale="0.001 0.001 0.001" />
     <mesh name="upper_arm" content_type="model/stl" file="upper_arm.stl" scale="0.001 0.001 0.001" />
     <mesh name="upper_plate" content_type="model/stl" file="upper_plate.stl" scale="0.001 0.001 0.001" />
     <mesh name="elbow_lid" content_type="model/stl" file="elbow_lid.stl" scale="0.001 0.001 0.001" />
+    <mesh name="cable_drum" content_type="model/stl" file="cable_drum.stl" scale="0.001 0.001 0.001" />
+    <mesh name="servo_elbow" content_type="model/stl" file="servo_elbow.stl" scale="0.001 0.001 0.001" />
+    <mesh name="horn_shoulder" content_type="model/stl" file="horn_shoulder.stl" scale="0.001 0.001 0.001" />
     <mesh name="forearm" content_type="model/stl" file="forearm.stl" scale="0.001 0.001 0.001" />
     <mesh name="fore_plate" content_type="model/stl" file="fore_plate.stl" scale="0.001 0.001 0.001" />
     <mesh name="wrist_lid" content_type="model/stl" file="wrist_lid.stl" scale="0.001 0.001 0.001" />
+    <mesh name="servo_wrist" content_type="model/stl" file="servo_wrist.stl" scale="0.001 0.001 0.001" />
+    <mesh name="horn_elbow" content_type="model/stl" file="horn_elbow.stl" scale="0.001 0.001 0.001" />
     <mesh name="head" content_type="model/stl" file="head.stl" scale="0.001 0.001 0.001" />
     <mesh name="head_plate" content_type="model/stl" file="head_plate.stl" scale="0.001 0.001 0.001" />
     <mesh name="faceplate" content_type="model/stl" file="faceplate.stl" scale="0.001 0.001 0.001" />
     <mesh name="bill" content_type="model/stl" file="bill.stl" scale="0.001 0.001 0.001" />
+    <mesh name="servo_grip" content_type="model/stl" file="servo_grip.stl" scale="0.001 0.001 0.001" />
+    <mesh name="horn_wrist" content_type="model/stl" file="horn_wrist.stl" scale="0.001 0.001 0.001" />
     <mesh name="jaw" content_type="model/stl" file="jaw.stl" scale="0.001 0.001 0.001" />
+    <mesh name="horn_grip" content_type="model/stl" file="horn_grip.stl" scale="0.001 0.001 0.001" />
     <texture name="tag0" type="2d" file="tag0.png" />
     <material name="tag0" texture="tag0" />
     <texture name="tag1" type="2d" file="tag1.png" />
@@ -26,47 +38,69 @@
     <light pos="0.3 -0.3 0.9" dir="-0.25 0.3 -1" diffuse="0.45 0.45 0.45" specular="0.1 0.1 0.1" castshadow="true" />
     <geom name="desk" type="plane" size="1 1 0.01" material="desk" contype="1" conaffinity="3" />
     <body name="base_link">
-      <inertial pos="-0.00403171 -4.16053e-14 0.0183442" quat="-6.43206e-11 0.718287 5.39573e-11 0.695747" mass="0.15321" diaginertia="0.00022437 0.00013568 0.00012609" />
+      <inertial pos="-0.00221978 -4.61045e-12 0.00827972" quat="-7.27029e-10 0.711483 7.04973e-10 0.702704" mass="0.84484" diaginertia="0.00353247 0.001903 0.00179653" />
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="foot" />
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="base" />
       <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="base" contype="2" conaffinity="0" group="3" />
-      <body name="turntable_link" pos="0 0 0.042">
-        <inertial pos="8.47036e-13 -8.42554e-05 0.0255425" quat="0.99909 0.0426506 1.14425e-10 -1.82437e-09" mass="0.09295" diaginertia="4.8891e-05 4.85399e-05 4.02971e-05" />
+      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.07 0.07 0.08 1" density="0" mesh="servo_base" />
+      <geom size="0.005 0.005 0.0016" pos="0.0770763 0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0 0.089 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="-0.0770763 0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="-0.0770763 -0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0 -0.089 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0.0770763 -0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <body name="turntable_link" pos="0 0 0.05">
+        <inertial pos="-2.92832e-05 -0.000106198 0.0255437" quat="0.995658 0.0423346 0.00422263 -0.0827987" mass="0.09297" diaginertia="4.89786e-05 4.85533e-05 4.0408e-05" />
         <joint name="base_yaw" range="-2.618 2.618" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" armature="0.01" />
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="turntable" />
         <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="turntable" contype="2" conaffinity="0" group="3" />
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="shoulder_lid" />
         <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="shoulder_lid" contype="2" conaffinity="0" group="3" />
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.07 0.07 0.08 1" density="0" mesh="servo_shoulder" />
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.72 0.74 0.78 1" density="0" mesh="horn_base" />
         <body name="upper_arm_link" pos="0 0 0.0445">
-          <inertial pos="0.0807486 -0.000552316 0.000103323" quat="-0.00245035 0.707805 0.00188719 0.706401" mass="0.12223" diaginertia="0.000191271 0.000180176 3.27498e-05" />
-          <joint name="shoulder_pitch" range="-0.3491 3.1416" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
-          <geom pos="-6.245e-16 -4.42354e-17 2.22261e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="upper_arm" />
-          <geom pos="-6.245e-16 -4.42354e-17 2.22261e-18" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="upper_arm" contype="2" conaffinity="0" group="3" />
+          <inertial pos="0.0795896 -0.000779313 -9.90735e-06" quat="-0.00916608 0.707001 0.00925729 0.707093" mass="0.1243" diaginertia="0.00020223 0.000190566 3.38096e-05" />
+          <joint name="shoulder_pitch" range="-0.2618 2.8798" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
+          <geom pos="-6.245e-16 -4.51028e-17 8.63974e-20" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="upper_arm" />
+          <geom pos="-6.245e-16 -4.51028e-17 8.63974e-20" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="upper_arm" contype="2" conaffinity="0" group="3" />
           <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="upper_plate" />
           <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="upper_plate" contype="2" conaffinity="0" group="3" />
           <geom pos="-5.82867e-16 9.71445e-17 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="elbow_lid" />
           <geom pos="-5.82867e-16 9.71445e-17 0" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="elbow_lid" contype="2" conaffinity="0" group="3" />
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="cable_drum" />
+          <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="cable_drum" contype="2" conaffinity="0" group="3" />
+          <geom pos="-9.15934e-16 -1.32815e-18 1.21007e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.07 0.07 0.08 1" density="0" mesh="servo_elbow" />
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.72 0.74 0.78 1" density="0" mesh="horn_shoulder" />
           <body name="forearm_link" pos="0.12 0 0">
-            <inertial pos="0.0749747 -0.000504109 9.07983e-05" quat="-0.00207814 0.70782 0.00162572 0.706388" mass="0.11448" diaginertia="0.000154031 0.000143873 3.02344e-05" />
-            <joint name="elbow_pitch" range="-2.618 2.618" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
-            <geom pos="-6.38378e-16 -5.11743e-17 2.19551e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="forearm" />
-            <geom pos="-6.38378e-16 -5.11743e-17 2.19551e-18" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="forearm" contype="2" conaffinity="0" group="3" />
+            <inertial pos="0.0738645 -0.000753933 -8.43806e-06" quat="-0.0102851 0.706987 0.0103641 0.707076" mass="0.11636" diaginertia="0.00016353 0.000152754 3.12814e-05" />
+            <joint name="elbow_pitch" range="-2.0071 2.0071" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
+            <geom pos="-5.55112e-16 -4.51028e-17 -7.2218e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="forearm" />
+            <geom pos="-5.55112e-16 -4.51028e-17 -7.2218e-18" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="forearm" contype="2" conaffinity="0" group="3" />
             <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="fore_plate" />
             <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="fore_plate" contype="2" conaffinity="0" group="3" />
-            <geom pos="-5.82867e-16 1.04083e-16 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="wrist_lid" />
-            <geom pos="-5.82867e-16 1.04083e-16 0" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="wrist_lid" contype="2" conaffinity="0" group="3" />
+            <geom pos="-5.27356e-16 9.71445e-17 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="wrist_lid" />
+            <geom pos="-5.27356e-16 9.71445e-17 0" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="wrist_lid" contype="2" conaffinity="0" group="3" />
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="cable_drum" />
+            <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="cable_drum" contype="2" conaffinity="0" group="3" />
+            <geom pos="-8.32667e-16 -1.32815e-18 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.07 0.07 0.08 1" density="0" mesh="servo_wrist" />
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.72 0.74 0.78 1" density="0" mesh="horn_elbow" />
             <body name="head_link" pos="0.11 0 0">
-              <inertial pos="0.0471226 -0.000656015 -0.00587618" quat="0.600451 0.379369 0.390329 0.585817" mass="0.11463" diaginertia="8.55501e-05 7.20074e-05 5.52835e-05" />
-              <joint name="wrist_pitch" range="-2.0944 2.0944" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
-              <geom pos="-2.98372e-16 -3.72966e-17 1.51788e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="head" />
+              <inertial pos="0.0465794 -0.000951338 -0.00584097" quat="0.558884 0.398117 0.417114 0.595959" mass="0.1158" diaginertia="8.88641e-05 7.56161e-05 5.68007e-05" />
+              <joint name="wrist_pitch" range="-1.6581 1.5708" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
+              <geom pos="-2.98372e-16 -3.72966e-17 1.56125e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="head" />
               <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="head_plate" />
               <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="faceplate" />
               <geom pos="-5.27356e-16 -1.74483e-25 1.21431e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.52 0.43 1" density="0" mesh="bill" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="cable_drum" />
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.07 0.07 0.08 1" density="0" mesh="servo_grip" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.72 0.74 0.78 1" density="0" mesh="horn_wrist" />
               <geom size="0.0265 0.02625 0.034" pos="0.0535 0 -0.002" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" friction="1.2 0.01 0.001" condim="4" />
               <geom size="0.0105 0.015 0.0055" pos="0.0905 0 -0.0215" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" friction="1.2 0.01 0.001" condim="4" />
               <body name="jaw_link" pos="0.043 0 -0.026">
-                <inertial pos="0.0376976 0.00368887 -0.0079438" quat="0.137162 0.669591 -0.222348 0.695267" mass="0.00597" diaginertia="2.17929e-06 1.81995e-06 6.18027e-07" />
+                <inertial pos="0.0396616 0.00276612 -0.00832533" quat="0.152556 0.632177 -0.237139 0.721695" mass="0.00566" diaginertia="1.67202e-06 1.28515e-06 5.8263e-07" />
                 <joint name="gripper" range="-0.0349 1.0472" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 1 0" armature="0.01" />
-                <geom pos="-3.26128e-16 -6.50521e-17 7.02563e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.52 0.43 1" density="0" mesh="jaw" />
+                <geom pos="-2.91434e-16 -5.72459e-17 6.245e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.52 0.43 1" density="0" mesh="jaw" />
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.72 0.74 0.78 1" density="0" mesh="horn_grip" />
                 <geom size="0.02 0.02 0.0045" pos="0.04 0 -0.0055" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" friction="1.2 0.01 0.001" condim="4" />
               </body>
               <body name="tcp_link" pos="0.093 0 -0.045">
@@ -104,7 +138,7 @@
       <geom name="tray_tag" type="box" size="0.015 0.015 0.0004" pos="0.08 0 0.0004" material="tag1" contype="0" conaffinity="0" />
       <geom type="box" size="0.020999999999999998 0.020999999999999998 0.0003" pos="0.08 0 0.0002" rgba="1 1 1 1" contype="0" conaffinity="0" />
     </body>
-    <body name="cooker" pos="-0.03 0.255 0" quat="0.664514 0.000000 0.000000 0.747275">
+    <body name="cooker" pos="-0.03 0.3 0" quat="0.671005 0.000000 0.000000 0.741453">
       <geom type="cylinder" size="0.11 0.095" pos="0 0 0.095" rgba="0.97 0.96 0.93 1" contype="1" conaffinity="3" />
       <geom type="cylinder" size="0.105 0.02" pos="0 0 0.205" rgba="0.78 0.80 0.84 1" contype="1" conaffinity="3" />
       <geom type="box" size="0.004 0.06 0.05" pos="-0.106 0 0.10" rgba="0.18 0.19 0.23 1" contype="1" conaffinity="3" />
@@ -129,12 +163,12 @@
   </visual>
   <actuator>
     <position name="base_yaw" joint="base_yaw" kp="25" kv="0.8" forcerange="-2.9 2.9" forcelimited="true" ctrlrange="-2.6180 2.6180" ctrllimited="true" />
-    <position name="shoulder_pitch" joint="shoulder_pitch" kp="25" kv="0.8" forcerange="-2.9 2.9" forcelimited="true" ctrlrange="-0.3491 3.1416" ctrllimited="true" />
-    <position name="elbow_pitch" joint="elbow_pitch" kp="25" kv="0.8" forcerange="-2.9 2.9" forcelimited="true" ctrlrange="-2.6180 2.6180" ctrllimited="true" />
-    <position name="wrist_pitch" joint="wrist_pitch" kp="25" kv="0.8" forcerange="-2.9 2.9" forcelimited="true" ctrlrange="-2.0944 2.0944" ctrllimited="true" />
+    <position name="shoulder_pitch" joint="shoulder_pitch" kp="25" kv="0.8" forcerange="-2.9 2.9" forcelimited="true" ctrlrange="-0.2618 2.8798" ctrllimited="true" />
+    <position name="elbow_pitch" joint="elbow_pitch" kp="25" kv="0.8" forcerange="-2.9 2.9" forcelimited="true" ctrlrange="-2.0071 2.0071" ctrllimited="true" />
+    <position name="wrist_pitch" joint="wrist_pitch" kp="25" kv="0.8" forcerange="-2.9 2.9" forcelimited="true" ctrlrange="-1.6581 1.5708" ctrllimited="true" />
     <position name="gripper" joint="gripper" kp="6" kv="0.12" forcerange="-2.0 2.0" forcelimited="true" ctrlrange="-0.0349 1.0472" ctrllimited="true" />
   </actuator>
   <keyframe>
-    <key name="home" qpos="0.0000 1.6581 -2.0944 -0.6981 0.0000 0.15 0.05 0.012 1 0 0 0 0.105 0.105 0.012 1 0 0 0 0.16 -0.03 0.012 1 0 0 0 0.3142" ctrl="0.0000 1.6581 -2.0944 -0.6981 0.0000" />
+    <key name="home" qpos="0.0000 1.7453 -2.0071 -0.7854 0.0000 0.15 0.05 0.012 1 0 0 0 0.105 0.105 0.012 1 0 0 0 0.16 -0.03 0.012 1 0 0 0 0.3142" ctrl="0.0000 1.7453 -2.0071 -0.7854 0.0000" />
   </keyframe>
 </mujoco>

@@ -9,7 +9,7 @@ import { makeKinematics } from "/static/ik.js";
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-const HOME_DEG = [0, 95, -120, -40, 0];
+const HOME_DEG = [0, 100, -115, -45, 0];
 const LEVER_UP = 18 * D2R, LEVER_DOWN = -12 * D2R, LATCH_AT = -8 * D2R;
 const CUBES = ["cube_red", "cube_yellow", "cube_teal"];
 const OBJ = { BODY: 1, JOINT: 3, GEOM: 5, SITE: 6, CAMERA: 7 };

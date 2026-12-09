@@ -208,12 +208,13 @@ class Skills:
         return {"ok": True, "to": dest.round(4).tolist()}
 
     def tidy_up(self, target="tray", max_items=9):
-        n, tries = 0, {}
+        n, placed, tries = 0, 0, {}
         for _ in range(max_items):
             try:
-                r = self.pick_and_place("any", target, tries, slot=n)
+                r = self.pick_and_place("any", target, tries, slot=placed)
             except SkillError:
                 break
+            placed += 1                       # next block gets the next slot even if this one missed it
             if r["ok"]:
                 n += 1
             else:
@@ -230,9 +231,19 @@ class Skills:
         self.r.arm_to(np.radians(s["observe_pose_deg"]), settle=0.5)
         T = self.locate_tag(s["tag"])
         P = (T @ np.append(s["offset"], 1))[:3]
-        pitch = np.radians(s.get("pitch_deg", -90))
         A = P + [0, 0, s["approach_m"]]
         D = P - [0, 0, s["depth_m"] + extra_depth]
+        # the taught bill angle, or the nearest steeper one the joints can actually reach (above and at the switch)
+        pitch = None
+        for pd in np.arange(s.get("pitch_deg", -90), -90.1, -5):
+            try:
+                for p in (A, D, P):
+                    K.ik(p, np.radians(pd), tool=K.PRESS)
+                pitch = np.radians(pd); break
+            except ValueError:
+                pass
+        if pitch is None:
+            raise SkillError(f"switch '{name}' is out of reach")
         self.log(f"switch '{name}' at {np.round(P*1000,1)} mm")
         self._mood("focus")
         self.r.gripper(s.get("gripper", 1.0))                 # beak open: the rigid upper bill does the pressing

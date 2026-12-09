@@ -55,8 +55,22 @@ Y_LID_OUT = Y_CASE_BACK - 3.0           # -19.25
 Y_IDLE_IN = Y_LID_OUT - 1.0             # -20.25 side plate inner face
 Y_IDLE_OUT = Y_IDLE_IN - CHEEK_T        # -26.25
 
+# foot: a wide ballasted plate the base bolts onto (the dome alone is 120 mm across - too narrow)
+FOOT_R, FOOT_T = 100.0, 8.0             # 200 mm round, 8 mm thick
+BALLAST_R0, BALLAST_R1, BALLAST_D = 64.0, 94.0, 6.0   # underside pockets for ~600 g of steel
+
+# cable routing (see README "Cables"): servo bus + camera USB run on the -y ("idle") side.
+# At every pitch joint the cable leaves the servo through a window in its lid, hooks round a post on
+# the previous link, spans to a drum on the next link's side plate right on the joint axis, and runs
+# along that plate in a groove (zip-tie bridges) to the next servo's window. The drum sits on the
+# axis, so the span post->drum never changes length: no service loop, nothing to pinch.
+POST_R = 3.5                            # cable post radius
+POST_OUT = 5.0                          # post stands this far out from the side plate
+DRUM_R, DRUM_FLANGE = 7.0, 10.5         # cable drum on each side plate's hub
+WIN = (12.0, 13.0)                      # lid window over the servo's connector end (along, across)
+
 # base + shoulder
-BASE_FACE = 39.0                        # base servo case top (desk = 0)
+BASE_FACE = 39.0                        # base servo case top (base underside = 0; the foot adds FOOT_T)
 TT_UNDER = BASE_FACE + S_HUB + HORN_T - 2.5   # turntable underside (horn in a 2.5 mm recess)
 TT_T = 7.0
 SH_UP = 37.5                            # shoulder axis above the turntable top
@@ -140,14 +154,36 @@ def horn_cut(y_in, depth=HORN_T, x=0.0, z=0.0):
                      z + HORN_PCD / 2 * np.sin(np.radians(a)), 16)
     return c + ycyl(3.6, y_in - 1, y_in + 30, x, z)
 
-def lid_part(pts_xz, x_span, z_span, axis_xz):
-    """Housing lid on the -y side with the bearing boss on the joint axis."""
+def lid_part(pts_xz, x_span, z_span, axis_xz, window=None):
+    """Housing lid on the -y side with the bearing boss on the joint axis.
+    window: (x0, x1, z0, z1) opening over the servo's connector end, for the bus cables."""
     (x0, x1), (z0, z1) = x_span, z_span
     lid = rbox(x0, x1, Y_LID_OUT - 3, Y_CASE_BACK, z0, z1, 3.0) ^ slab_y(Y_LID_OUT, Y_CASE_BACK)
     lid = lid + ycyl(BRG_ID / 2 - 0.08, Y_IDLE_OUT + 1.0, Y_LID_OUT + 0.01, *axis_xz)
     for x, z in pts_xz:
         lid = lid - ycyl(1.6, -99, 99, x, z, 16)
+    if window:
+        wx0, wx1, wz0, wz1 = window
+        lid = lid - rbox(wx0, wx1, -99, 99, wz0, wz1, 2.0)
     return lid - ycyl(1.6, -99, 99, *axis_xz, 16)       # M3 through the boss into the servo back
+
+def link_window(L):
+    """Lid window over the connector end of the servo whose axis is at x = L (body toward -x)."""
+    xe = L - (S_L - S_OFF)
+    return (xe + 1.0, xe + 1.0 + WIN[0], -WIN[1] / 2, WIN[1] / 2)
+
+def cable_post(x, z, y_face=Y_IDLE_OUT):
+    """Post standing out of a -y face, with a lip so the cable can't slide off."""
+    p = ycyl(POST_R, y_face - POST_OUT, y_face + 0.01, x, z, 24)
+    return p + ycyl(POST_R + 1.5, y_face - POST_OUT, y_face - POST_OUT + 1.2, x, z, 24)
+
+def tie_bridges(xs, z=0.0):
+    """Pairs of slots through a side plate: a zip-tie threads under the bridge between them."""
+    c = Manifold()
+    for x in xs:
+        for dz in (-4.0, 4.0):
+            c = c + box(x - 1.6, x + 1.6, Y_IDLE_OUT - 1, Y_IDLE_IN + 1, z + dz - 0.9, z + dz + 0.9)
+    return c
 
 def pilots(pts_xz):
     h = Manifold()
@@ -158,13 +194,28 @@ def pilots(pts_xz):
 def link_lid_pts(L):
     return [(L + a, b) for a, b in LID_PTS]
 
-def side_plate(x1, r1=BODY_Z - 1.0):
-    """White bolt-on side plate: idle cheek with bearing pocket, tapering along the link."""
+DRUM_PTS = [(0.0, 15.5), (0.0, -15.5)]                   # drum screws (x, z) about the hub centre
+
+def side_plate(x1, r1=BODY_Z - 1.0, L=None):
+    """White bolt-on side plate: idle cheek with bearing pocket, tapering along the link.
+    With L (the link length) it also carries the cable route: drum pilots at the hub, a groove with
+    zip-tie bridges along the plate, a hole over the next servo's lid window and the cable post."""
     plate = CrossSection.batch_hull([circ(HUB_R), circ(r1, x1, 0)]).extrude(CHEEK_T)
     plate = warp(plate, lambda x, y, z: (x, Y_IDLE_IN - z, y))
+    if L is not None:
+        px, pz = L - (S_L - S_OFF) - 4.0, 0.0
+        plate = plate + cable_post(px, pz)
     plate = plate - ycyl(BRG_OD / 2 + 0.1, Y_IDLE_IN - BRG_W, Y_IDLE_IN + 0.1) - ycyl(BRG_OD / 2 - 1.5, -99, 99)
     for x in (x1 * 0.6, x1):
         plate = plate - ycyl(1.6, -99, 99, x, 0, 16) - ycyl(3.0, Y_IDLE_OUT - 1, Y_IDLE_OUT + 2.0, x, 0, 20)
+    if L is not None:
+        for x, z in DRUM_PTS:
+            plate = plate - ycyl(0.8, Y_IDLE_OUT - 1, Y_IDLE_OUT + 4, x, z, 12)        # M2 self-tapping
+        wx0, wx1, wz0, wz1 = link_window(L)
+        plate = plate - rbox(wx0 - 1, wx1 + 1, -99, 99, wz0 - 1, wz1 + 1, 2.0)
+        # groove for the cable along the plate (keeps it flat; zip ties hold it)
+        plate = plate - rbox(DRUM_FLANGE + 2, wx0 + 3, Y_IDLE_OUT - 1, Y_IDLE_OUT + 1.2, -2.6, 2.6, 1.2)   # runs into the hole
+        plate = plate - tie_bridges([DRUM_FLANGE + 10, (DRUM_FLANGE + wx0) / 2 + 3])
     return plate
 
 # ============================================================== base dome (desk frame)
@@ -180,6 +231,62 @@ def make_base():
         part = part - Manifold.cylinder(60, 2.2, 2.2, 20).translate([x, y, -1]) - Manifold.cylinder(60, 4.5, 4.5, 24).translate([x, y, 5])
     part = part - box(-70, -30, -7, 7, 3.5, 14)            # cable mouse-hole at the back
     return part
+
+# ============================================================== foot (its own frame: desk = 0, top = FOOT_T)
+FOOT_SCREWS = [(50 * np.cos(np.radians(a)), 50 * np.sin(np.radians(a))) for a in (45, 135, 225, 315)]
+ADAPTER = (-79.0, 0.0)                   # Bus Servo Adapter (A) centre, behind the base
+ADAPTER_HOLES = [(sx * 14.0, sy * 18.5) for sx in (-1, 1) for sy in (-1, 1)]   # its 28 x 37 mm hole pattern
+
+# six bumpers out on the ribs: the support hexagon's inner radius is 89 cos 30 = 77 mm (a tripod would give 40)
+FOOT_PADS = [(89.0 * np.cos(np.radians(a + 30)), 89.0 * np.sin(np.radians(a + 30))) for a in range(0, 360, 60)]
+PAD_H = 2.0                               # bumper height left proud of the foot
+
+def make_foot():
+    """200 mm ballast foot. The base bolts on with 4 x M4 (nuts in hex pockets underneath); six
+    underside pockets take ~600 g of steel (washers / steel shot set in glue); the servo bus adapter
+    sits on brass standoffs behind the base, right next to the base's cable hole.
+    Printed upside down (top face on the bed): every pocket then opens upward, no supports."""
+    foot = Manifold.cylinder(FOOT_T, FOOT_R, FOOT_R - 2.0, 128)
+    ring = Manifold.cylinder(BALLAST_D, BALLAST_R1, BALLAST_R1, 96) - Manifold.cylinder(BALLAST_D, BALLAST_R0, BALLAST_R0, 96)
+    ribs = Manifold()
+    for a in range(0, 360, 60):
+        ribs = ribs + box(BALLAST_R0 - 1, BALLAST_R1 + 1, -6, 6, -1, BALLAST_D + 1).rotate([0, 0, a + 30])
+    foot = foot - (ring - ribs).translate([0, 0, -0.01])
+    for x, y in FOOT_SCREWS:
+        foot = foot - Manifold.cylinder(20, 2.2, 2.2, 20).translate([x, y, -1])
+        foot = foot - Manifold.cylinder(3.4, 4.1, 4.1, 6).translate([x, y, -0.01])     # M4 nut pocket
+    ax, ay = ADAPTER
+    for dx, dy in ADAPTER_HOLES:            # M2.5 x 5 mm brass standoffs, screwed up from underneath
+        foot = foot - Manifold.cylinder(20, 1.4, 1.4, 16).translate([ax + dx, ay + dy, -1])
+        foot = foot - Manifold.cylinder(2.5, 2.6, 2.6, 24).translate([ax + dx, ay + dy, -0.01])      # screw head
+    for a in (90, 210, 330):                # optional: 3 x No.8 countersunk wood screws to fix it to the desk
+        x, y = 78 * np.cos(np.radians(a)), 78 * np.sin(np.radians(a))
+        foot = foot - Manifold.cylinder(20, 2.3, 2.3, 20).translate([x, y, -1])
+        foot = foot - Manifold.cylinder(2.6, 2.3, 4.9, 24).translate([x, y, FOOT_T - 2.59])
+    for x, y in FOOT_PADS:                  # self-adhesive rubber bumpers (11 mm) under the ribs
+        foot = foot - Manifold.cylinder(0.6, 5.8, 5.8, 32).translate([x, y, -0.01])
+    return foot
+
+def make_cable_drum():
+    """Cable drum: screws onto a side plate's hub, right on the joint axis (2 x M2)."""
+    t0 = 2.0
+    d = Manifold.cylinder(t0, 19.0, 18.0, 64)
+    d = d + Manifold.cylinder(t0 + 4.0, DRUM_R, DRUM_R, 48)
+    d = d + Manifold.cylinder(1.6, DRUM_FLANGE, DRUM_FLANGE - 0.4, 48).translate([0, 0, t0 + 4.0])
+    for x, z in DRUM_PTS:
+        d = d - Manifold.cylinder(20, 1.1, 1.1, 16).translate([x, z, -1]) - Manifold.cylinder(1.4, 2.2, 1.1, 16).translate([x, z, t0 - 1.4])
+    return d
+
+def servo_model():
+    """STS3215 as it looks (for renders/sim): case + output hub, servo frame (output face at z = 0)."""
+    case = rbox(-(S_L - S_OFF), S_OFF, -S_W / 2, S_W / 2, -S_H, 0, 1.5)
+    hub = Manifold.cylinder(S_HUB, 6.0, 6.0, 48)
+    horn = Manifold.cylinder(HORN_T, HORN_D / 2, HORN_D / 2, 64).translate([0, 0, S_HUB])
+    return case + hub, horn
+
+def drum_on_plate(m):
+    """Place the drum (built along +z) on a -y side plate face at the joint axis."""
+    return warp(m, lambda x, y, z: (x, Y_IDLE_OUT - z, y))
 
 # ============================================================== turntable + shoulder tower (z = 0 at its underside)
 TOWER_LID_PTS = [(dx, SH_Z + dz) for dz, dx in LID_PTS]
@@ -199,8 +306,15 @@ def make_turntable():
     part = part - to_tower(servo_env(), SH_Z) - pilots(TOWER_LID_PTS)
     return part - box(-6, 6, Y_CASE_BACK - 12, Y_CASE_BACK + 10, -1, TT_T + 1)        # servo cables down
 
+TOWER_WINDOW = (-WIN[1] / 2, WIN[1] / 2, SH_Z - (S_L - S_OFF) + 1.0, SH_Z - (S_L - S_OFF) + 1.0 + WIN[0])
+TOWER_POST = (-12.0, TT_T + 12.0)        # behind the shoulder: the upper arm never swings there
+
 def make_shoulder_lid():
-    return lid_part(TOWER_LID_PTS, (-BODY_Z + 1, BODY_Z - 1), (TT_T + 2, SH_Z + S_OFF + 3), (0.0, SH_Z))
+    lid = lid_part(TOWER_LID_PTS, (-BODY_Z + 1, BODY_Z - 1), (TT_T + 2, SH_Z + S_OFF + 3), (0.0, SH_Z),
+                   window=TOWER_WINDOW)
+    # the post has to stand clear of the upper arm's side plate, so it starts from the lid face
+    return lid + cable_post(*TOWER_POST, y_face=Y_LID_OUT) .__add__(
+        ycyl(POST_R, Y_IDLE_OUT - POST_OUT, Y_LID_OUT + 0.01, *TOWER_POST, 24))
 
 # ============================================================== links (origin = proximal axis on the mid-plane)
 def plate_end(L):
@@ -220,17 +334,21 @@ def make_link(L):
     x1 = plate_end(L)
     for x in (x1 * 0.6, x1):
         body = body - ycyl(1.25, Y_IDLE_IN - 0.01, Y_IDLE_IN + 10, x, 0, 16)
-    body = body - box(SWEEP_R + 4, x_back + 2, -4, 4, -BODY_Z + 3, -BODY_Z + 9)       # cable channel
     body = body - rbox(SWEEP_R + 12, neck_end - 6, -2, 2, BODY_Z - 1.2, BODY_Z + 5, 1.9)   # top groove
     return body
 
+def solid(m, min_vol=1.0):
+    """drop zero-volume slivers that boolean cuts can leave behind (they make the STL non-manifold)"""
+    return Manifold.compose([p for p in m.decompose() if p.volume() > min_vol])
+
 def make_upper_arm():   return make_link(L1)
 def make_forearm():     return make_link(L2)
-def make_upper_plate(): return side_plate(plate_end(L1))
-def make_fore_plate():  return side_plate(plate_end(L2))
+def make_upper_plate(): return side_plate(plate_end(L1), L=L1)
+def make_fore_plate():  return side_plate(plate_end(L2), L=L2)
 
 def link_lid(L):
-    return lid_part(link_lid_pts(L), (L - S_L + S_OFF - 3, L + S_OFF + 3), (-BODY_Z + 1.5, BODY_Z - 1.5), (L, 0.0))
+    return lid_part(link_lid_pts(L), (L - S_L + S_OFF - 3, L + S_OFF + 3), (-BODY_Z + 1.5, BODY_Z - 1.5), (L, 0.0),
+                    window=link_window(L))
 
 def make_elbow_lid():   return link_lid(L1)
 def make_wrist_lid():   return link_lid(L2)
@@ -240,7 +358,8 @@ def make_wrist_lid():   return link_lid(L2)
 # also the idle cheek of the wrist, with its bearing), a dark round eye patch around the
 # camera as a little nose, and a coral two-part bill. The gripper servo stands upright inside,
 # its horn driving the lower bill through a slot in the head's underside.
-HEAD_PLATE_PTS = [(35.0, 24.0), (65.0, 25.0), (63.0, -28.0)]   # side plate screws (x, z)
+HEAD_PLATE_PTS = [(35.0, 24.0), (65.0, 25.0), (74.0, -12.0)]   # side plate screws (x, z); all on solid shell
+HEAD_CABLE_IN = (34.0, 16.0)            # where the bus + camera cables enter the head (above the gripper servo)
 FACE_SCREWS = [(13.0 * np.cos(np.radians(a)), CAM_Z + 13.0 * np.sin(np.radians(a))) for a in (90, 210, 330)]   # M2
 TONGUE = (74.0, 90.0, -8.0, 8.0, BEAK_Z + VEE + 0.6, BEAK_Z + VEE + 4.6)  # head boss the upper bill slides onto
 
@@ -289,11 +408,11 @@ def make_head():
     # bosses: side plate screws, face screws (a ledge behind the face opening), board posts, bill tongue
     for x, z in HEAD_PLATE_PTS:
         part = part + (ycyl(3.6, Y_IDLE_IN, Y_IDLE_IN + 8, x, z) ^ outer)
-    ledge = (face_prism(3.0) - face_prism(-3.5)) ^ (inner - head_outer(-SHELL_T - 2.2))
+    ledge = (face_prism(3.0) - face_prism(-3.5)) ^ (head_outer(-SHELL_T + 0.4) - head_outer(-SHELL_T - 2.2))   # overlaps the shell
     part = part + ledge
     fp = face_prism(-0.01)
     for y, z, x in board_posts():
-        post = xcyl(2.6, x, HEAD_X1 + 5, y, z) ^ inner
+        post = xcyl(2.6, x, HEAD_X1 + 5, y, z) ^ head_outer(-SHELL_T + 0.4)
         if not (post ^ fp).is_empty():          # posts inside the face opening belong to the faceplate
             continue
         part = part + post - xcyl(0.8, x - 1, x + 8, y, z, 12)
@@ -307,7 +426,7 @@ def make_head():
         part = part - xcyl(0.8, 60, HEAD_X1, y, z, 12)                                     # M2 self-tapping
     part = part - zcyl(0.9, TONGUE[4] - 1, TONGUE[5] - 0.6, 86, 0, 12)                     # bill screw
     part = part - rbox(HEAD_X0 - 2, HEAD_X0 + 4, -7, 7, 2, 14, 2)                           # cable entry
-    return part ^ slab_y(Y_IDLE_IN, 99)
+    return solid(part ^ slab_y(Y_IDLE_IN, 99))
 
 def make_head_plate():
     """White side plate: closes the head's -y side and is the wrist's idle cheek (6800ZZ bearing)."""
@@ -318,6 +437,14 @@ def make_head_plate():
     plate = plate - ycyl(BRG_OD / 2 + 0.1, Y_IDLE_IN - BRG_W, Y_IDLE_IN + 0.1) - ycyl(BRG_OD / 2 - 1.5, -99, 99)
     for x, z in HEAD_PLATE_PTS:
         plate = plate - ycyl(1.4, -99, 99, x, z, 16) - ycyl(2.7, Y_IDLE_OUT - 1, Y_IDLE_OUT + 1.6, x, z, 20)
+    # cables: drum on the wrist axis -> groove -> entry hole above the gripper servo
+    for x, z in DRUM_PTS:
+        plate = plate - ycyl(0.8, Y_IDLE_OUT - 1, Y_IDLE_OUT + 4, x, z, 12)
+    ex, ez = HEAD_CABLE_IN
+    plate = plate - rbox(ex - 6, ex + 6, -99, 99, ez - 4, ez + 4, 2.0)
+    ang = np.degrees(np.arctan2(ez, ex))
+    groove = box(DRUM_FLANGE + 2, np.hypot(ex, ez) - 5, Y_IDLE_OUT - 1, Y_IDLE_OUT + 1.2, -2.6, 2.6)
+    plate = plate - groove.rotate([0, -ang, 0])
     return plate
 
 def make_faceplate():
@@ -361,7 +488,7 @@ def make_jaw():
     strap = rbox(xs0, HEAD_X1 + 6, -BILL_Y, y1, CHIN_Z, HEAD_Z0 - 0.4, 2.5)
     riser = rbox(HEAD_X1 + 0.6, HEAD_X1 + 6, -BILL_Y, BILL_Y, CHIN_Z, BEAK_Z - 0.3, 2.5)
     lip = bill_shape(HEAD_X1 + 0.6, JAW_TIP_X, BILL_Y, BEAK_Z - JAW_T, BEAK_Z - 0.3, 2.5) - vee(BEAK_Z - 0.29, up=False)
-    j = hub + arm + strap + riser + lip
+    j = hub + arm + strap + riser + lip - horn_cut(y0, x=gx, z=gz)     # the arm must not fill the horn recess
     return j.translate([-gx, 0, -gz])
 
 # ============================================================== fit test
@@ -381,18 +508,20 @@ def to_trimesh(m):
 PARTS = {
     "base": (make_base, None, "cream"),
     "turntable": (make_turntable, None, "cream"),
-    "shoulder_lid": (make_shoulder_lid, [90, 0, 0], "white"),
+    "shoulder_lid": (make_shoulder_lid, [-90, 0, 0], "white"),
     "upper_arm": (make_upper_arm, [-90, 0, 0], "cream"),
-    "upper_plate": (make_upper_plate, [90, 0, 0], "white"),
-    "elbow_lid": (make_elbow_lid, [90, 0, 0], "white"),
+    "upper_plate": (make_upper_plate, [-90, 0, 0], "white"),
+    "elbow_lid": (make_elbow_lid, [-90, 0, 0], "white"),
     "forearm": (make_forearm, [-90, 0, 0], "cream"),
-    "fore_plate": (make_fore_plate, [90, 0, 0], "white"),
-    "wrist_lid": (make_wrist_lid, [90, 0, 0], "white"),
-    "head": (make_head, [90, 0, 0], "cream"),
+    "fore_plate": (make_fore_plate, [-90, 0, 0], "white"),
+    "wrist_lid": (make_wrist_lid, [-90, 0, 0], "white"),
+    "head": (make_head, [-90, 0, 0], "cream"),
     "head_plate": (make_head_plate, [90, 0, 0], "white"),
-    "faceplate": (make_faceplate, [0, -90, 0], "eye"),
-    "bill": (make_bill, None, "coral"),
+    "faceplate": (make_faceplate, [0, 90, 0], "eye"),
+    "bill": (make_bill, [180, 0, 0], "coral"),
     "jaw": (make_jaw, [-90, 0, 0], "coral"),
+    "foot": (make_foot, [180, 0, 0], "white"),
+    "cable_drum": (make_cable_drum, None, "white"),
     "fit_test": (make_fit_test, None, "cream"),
 }
 

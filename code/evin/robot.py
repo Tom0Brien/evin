@@ -5,7 +5,7 @@ import numpy as np
 from . import kinematics as K
 
 JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "gripper")
-HOME_DEG = [0, 95, -120, -40, 0]           # tucked up, head looking at the desk
+HOME_DEG = [0, 100, -115, -45, 0]           # tucked up, head looking at the desk
 
 class Robot:
     rate_hz = 50.0
