@@ -157,9 +157,27 @@ longer 3-pin cables. Thin, flexible cable matters more than anything else.
 
 ![Servos inside](docs/servos_inside.jpg)
 
+## All-black build
+
+![All-black Evin](docs/black_full.jpg)
+
+Only have black filament? Print every part in black: the STLs are the same, only the colour changes.
+The servos are black anyway, so the only contrast left is the silver horns and the glassy camera lens,
+which becomes the eye on its own. A white or silver paint-pen ring round the eye patch's raised ring
+brings the face back if you want it. Black PLA in a sunny window can soften (~60 °C), so keep it out of
+direct sun. To make the simulation and the 3D twin match:
+
+```bash
+python sim/build_urdf.py --theme black && python sim/build_scene.py     # --theme classic to go back
+```
+
+The choice is remembered in `sim/robot/theme.txt`. This repo is currently set to **black**. Head close-ups:
+`docs/black_head_views.jpg`. The skill tests pass the same in black (the vision only looks for
+saturated colours, so a black arm and foot in view don't matter).
+
 ## Print list (`stl/`)
 
-Cream: `base`, `turntable`, `upper_arm`, `forearm`, `head` · White: `foot`, `shoulder_lid`, `upper_plate`,
+Classic colours (or everything black, see above) – Cream: `base`, `turntable`, `upper_arm`, `forearm`, `head` · White: `foot`, `shoulder_lid`, `upper_plate`,
 `elbow_lid`, `fore_plate`, `wrist_lid`, `head_plate`, `cable_drum` (print 3) · Dark grey: `faceplate`
 (the eye) · Coral: `bill`, `jaw`.
 Print **`fit_test.stl` first** – it has the servo pocket, horn pattern and bearing seat. If anything is
