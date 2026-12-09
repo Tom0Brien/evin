@@ -34,31 +34,31 @@
         <joint name="base_yaw" range="-2.618 2.618" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" armature="0.01" />
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="turntable" />
         <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="turntable" contype="2" conaffinity="0" group="3" />
-        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="shoulder_lid" />
+        <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="shoulder_lid" />
         <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="shoulder_lid" contype="2" conaffinity="0" group="3" />
         <body name="upper_arm_link" pos="0 0 0.0445">
           <inertial pos="0.0807486 -0.000552316 0.000103323" quat="-0.00245035 0.707805 0.00188719 0.706401" mass="0.12223" diaginertia="0.000191271 0.000180176 3.27498e-05" />
           <joint name="shoulder_pitch" range="-0.3491 3.1416" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
           <geom pos="-6.245e-16 -4.42354e-17 2.22261e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="upper_arm" />
           <geom pos="-6.245e-16 -4.42354e-17 2.22261e-18" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="upper_arm" contype="2" conaffinity="0" group="3" />
-          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="upper_plate" />
+          <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="upper_plate" />
           <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="upper_plate" contype="2" conaffinity="0" group="3" />
-          <geom pos="-5.82867e-16 9.71445e-17 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="elbow_lid" />
+          <geom pos="-5.82867e-16 9.71445e-17 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="elbow_lid" />
           <geom pos="-5.82867e-16 9.71445e-17 0" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="elbow_lid" contype="2" conaffinity="0" group="3" />
           <body name="forearm_link" pos="0.12 0 0">
             <inertial pos="0.0749747 -0.000504109 9.07983e-05" quat="-0.00207814 0.70782 0.00162572 0.706388" mass="0.11448" diaginertia="0.000154031 0.000143873 3.02344e-05" />
             <joint name="elbow_pitch" range="-2.618 2.618" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
             <geom pos="-6.38378e-16 -5.11743e-17 2.19551e-18" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="forearm" />
             <geom pos="-6.38378e-16 -5.11743e-17 2.19551e-18" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="forearm" contype="2" conaffinity="0" group="3" />
-            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="fore_plate" />
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="fore_plate" />
             <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="fore_plate" contype="2" conaffinity="0" group="3" />
-            <geom pos="-5.82867e-16 1.04083e-16 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="wrist_lid" />
+            <geom pos="-5.82867e-16 1.04083e-16 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="wrist_lid" />
             <geom pos="-5.82867e-16 1.04083e-16 0" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="wrist_lid" contype="2" conaffinity="0" group="3" />
             <body name="head_link" pos="0.11 0 0">
               <inertial pos="0.0471226 -0.000656015 -0.00587618" quat="0.600451 0.379369 0.390329 0.585817" mass="0.11463" diaginertia="8.55501e-05 7.20074e-05 5.52835e-05" />
               <joint name="wrist_pitch" range="-2.0944 2.0944" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" axis="0 -1 0" armature="0.01" />
               <geom pos="-2.98372e-16 -3.72966e-17 1.51788e-17" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.93 0.86 1" density="0" mesh="head" />
-              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="head_plate" />
+              <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.99 0.99 0.98 1" density="0" mesh="head_plate" />
               <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.18 0.23 1" density="0" mesh="faceplate" />
               <geom pos="-5.27356e-16 -1.74483e-25 1.21431e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.97 0.52 0.43 1" density="0" mesh="bill" />
               <geom size="0.0265 0.02625 0.034" pos="0.0535 0 -0.002" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" friction="1.2 0.01 0.001" condim="4" />
@@ -96,13 +96,13 @@
       <geom type="box" size="0.012 0.012 0.012" rgba="0.25 0.72 0.70 1" mass="0.012" friction="1.2 0.01 0.001" condim="4" contype="1" conaffinity="3" />
     </body>
     <body name="tray" pos="0.12 -0.12 0">
-      <geom type="box" size="0.04 0.04 0.002" pos="0 0 0.002" rgba="0.55 0.75 0.95 1" contype="1" conaffinity="3" />
-      <geom type="box" size="0.003 0.04 0.008" pos="0.04 0.0 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
-      <geom type="box" size="0.003 0.04 0.008" pos="-0.04 0.0 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
-      <geom type="box" size="0.04 0.003 0.008" pos="0.0 0.04 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
-      <geom type="box" size="0.04 0.003 0.008" pos="0.0 -0.04 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
-      <geom name="tray_tag" type="box" size="0.015 0.015 0.0004" pos="0.065 0 0.0004" material="tag1" contype="0" conaffinity="0" />
-      <geom type="box" size="0.020999999999999998 0.020999999999999998 0.0003" pos="0.065 0 0.0002" rgba="1 1 1 1" contype="0" conaffinity="0" />
+      <geom type="box" size="0.055 0.055 0.002" pos="0 0 0.002" rgba="0.55 0.75 0.95 1" contype="1" conaffinity="3" />
+      <geom type="box" size="0.003 0.055 0.008" pos="0.055 0.0 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
+      <geom type="box" size="0.003 0.055 0.008" pos="-0.055 0.0 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
+      <geom type="box" size="0.055 0.003 0.008" pos="0.0 0.055 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
+      <geom type="box" size="0.055 0.003 0.008" pos="0.0 -0.055 0.008" rgba="0.45 0.65 0.9 1" contype="1" conaffinity="3" />
+      <geom name="tray_tag" type="box" size="0.015 0.015 0.0004" pos="0.08 0 0.0004" material="tag1" contype="0" conaffinity="0" />
+      <geom type="box" size="0.020999999999999998 0.020999999999999998 0.0003" pos="0.08 0 0.0002" rgba="1 1 1 1" contype="0" conaffinity="0" />
     </body>
     <body name="cooker" pos="-0.03 0.255 0" quat="0.664514 0.000000 0.000000 0.747275">
       <geom type="cylinder" size="0.11 0.095" pos="0 0 0.095" rgba="0.97 0.96 0.93 1" contype="1" conaffinity="3" />

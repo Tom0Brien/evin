@@ -1,7 +1,7 @@
 # Evin – a cute, general-purpose desk arm (that also keeps your rice cooker on)
 
 Evin is a 4-DOF + gripper desk robot arm built from **5 × Feetech STS3215 12 V bus servos**, 3D-printed
-rounded "box" links with dark side plates, and a rounded pebble head with one round **camera eye**
+rounded "box" links with white side plates, and a rounded pebble head with one round **camera eye**
 and a coral **duck bill** that is the gripper. A Raspberry Pi runs everything: vision, skills, watchers and a secure web app with
 a live **MuJoCo 3D twin** running in your browser.
 
@@ -53,7 +53,7 @@ code/aruco_tags_30mm.pdf  print at 100 %: tag 0 = cooker, tag 1 = tray
 | 32×32 mm USB camera board (28 mm hole spacing, ~70–80° FOV) | 1 | 8–12 | Any UVC camera that fits the head works. |
 | 6800ZZ bearing 10×19×5 | 3 | 5 (10-pack) | Idle side of shoulder, elbow, wrist. |
 | Screw kit M2 / M2.5 self-tapping / M3 | 1 | 6 | |
-| PLA: ~0.45 kg cream, ~0.1 kg dark grey, a little coral | – | 15 | |
+| PLA: ~0.45 kg cream, ~0.1 kg white, a little dark grey and coral | – | 15 | |
 | Raspberry Pi (any 4/5; you have one) | 1 | – | |
 
 The earlier A$150 target is reachable if you already have PLA and screws and catch a servo deal;
@@ -73,8 +73,8 @@ In simulation, grasps hold 14 of 18 times with ±4 mm position error; the misses
 
 ## Print list (`stl/`)
 
-Cream: `base`, `turntable`, `upper_arm`, `forearm`, `head` · Dark: `shoulder_lid`, `upper_plate`,
-`elbow_lid`, `fore_plate`, `wrist_lid`, `head_plate`, `faceplate` · Coral: `bill`, `jaw`.
+Cream: `base`, `turntable`, `upper_arm`, `forearm`, `head` · White: `shoulder_lid`, `upper_plate`,
+`elbow_lid`, `fore_plate`, `wrist_lid`, `head_plate` · Dark grey: `faceplate` (the eye) · Coral: `bill`, `jaw`.
 Print **`fit_test.stl` first** – it has the servo pocket, horn pattern and bearing seat. If anything is
 tight, measure your servo/horn and edit `S_OFF`, `HORN_*`, `S_CLR` at the top of `cad/arm_cad.py`, then
 re-run it (and `sim/build_urdf.py` so the code and sim use the same numbers). 0.2 mm layers, 3 walls,

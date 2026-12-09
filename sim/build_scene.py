@@ -20,6 +20,8 @@ CUBE = 0.024
 CUBES = {"red": ((0.150, 0.050), "0.93 0.33 0.33 1"), "yellow": ((0.105, 0.105), "0.98 0.80 0.25 1"),
          "teal": ((0.160, -0.030), "0.25 0.72 0.70 1")}
 TRAY_POS = (0.120, -0.120)          # tray centre on the desk
+TRAY_HALF = 0.055                   # 110 mm tray: room for three blocks side by side
+TRAY_TAG_X = TRAY_HALF + 0.025      # tag just beyond its +x wall
 TRAY_TAG_ID = 1
 COOKER_POS = (-0.03, 0.255)          # cooker centre; it is turned so its front faces the robot     # front of the cooker faces the robot
 LEVER_UP, LEVER_DOWN, LATCH_AT = np.radians(18), np.radians(-12), np.radians(-8)
@@ -96,13 +98,14 @@ def build(out="scene.xml"):
     # ---- tray with a tag beside it
     tx, ty = TRAY_POS
     tray = sub(wb, "body", name="tray", pos=f"{tx} {ty} 0")
-    sub(tray, "geom", type="box", size="0.04 0.04 0.002", pos="0 0 0.002", rgba="0.55 0.75 0.95 1", contype="1", conaffinity="3")
-    for sx, sy, hx, hy in ((1, 0, 0.003, 0.04), (-1, 0, 0.003, 0.04), (0, 1, 0.04, 0.003), (0, -1, 0.04, 0.003)):
-        sub(tray, "geom", type="box", size=f"{hx} {hy} 0.008", pos=f"{sx*0.04} {sy*0.04} 0.008", rgba="0.45 0.65 0.9 1",
+    a = TRAY_HALF
+    sub(tray, "geom", type="box", size=f"{a} {a} 0.002", pos="0 0 0.002", rgba="0.55 0.75 0.95 1", contype="1", conaffinity="3")
+    for sx, sy, hx, hy in ((1, 0, 0.003, a), (-1, 0, 0.003, a), (0, 1, a, 0.003), (0, -1, a, 0.003)):
+        sub(tray, "geom", type="box", size=f"{hx} {hy} 0.008", pos=f"{sx*a} {sy*a} 0.008", rgba="0.45 0.65 0.9 1",
             contype="1", conaffinity="3")
-    sub(tray, "geom", name="tray_tag", type="box", size=f"{TAG_SIZE/2} {TAG_SIZE/2} 0.0004", pos="0.065 0 0.0004",
+    sub(tray, "geom", name="tray_tag", type="box", size=f"{TAG_SIZE/2} {TAG_SIZE/2} 0.0004", pos=f"{TRAY_TAG_X} 0 0.0004",
         material=f"tag{TRAY_TAG_ID}", contype="0", conaffinity="0")
-    sub(tray, "geom", type="box", size=f"{TAG_SIZE/2+0.006} {TAG_SIZE/2+0.006} 0.0003", pos="0.065 0 0.0002",
+    sub(tray, "geom", type="box", size=f"{TAG_SIZE/2+0.006} {TAG_SIZE/2+0.006} 0.0003", pos=f"{TRAY_TAG_X} 0 0.0002",
         rgba="1 1 1 1", contype="0", conaffinity="0")
     # ---- rice cooker: body + lever (hinged) + lights + tag, all children so it moves as one
     cx, cy = COOKER_POS

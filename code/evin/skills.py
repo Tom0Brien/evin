@@ -114,15 +114,26 @@ class Skills:
             raise SkillError(f"tag {tag_id} not visible")
         return average_poses(Ts)
 
-    def target_point(self, name):
+    def slot_point(self, name, p, slot):
+        """Slot `slot` of a place target centred at p: 0, -1, +1, -2, ... x slot_m, across the reach."""
+        t = self.cfg["targets"].get(name, {})
+        if not slot or not t.get("slot_m"):
+            return p
+        k = (slot + 1) // 2 * (-1 if slot % 2 else 1)
+        side = np.array([-p[1], p[0], 0.0]) / max(np.hypot(p[0], p[1]), 1e-6)
+        return p + k * t["slot_m"] * side
+
+    def target_point(self, name, slot=0):
         t = self.cfg["targets"].get(name)
         if not t:
             raise SkillError(f"unknown place target '{name}'")
         if t.get("tag") is None:
-            return np.array(t["xyz"])
-        self.survey()
-        T = self.locate_tag(t["tag"])
-        return (T @ np.append(t["offset"], 1))[:3]
+            p = np.array(t["xyz"], float)
+        else:
+            self.survey()
+            T = self.locate_tag(t["tag"])
+            p = (T @ np.append(t["offset"], 1))[:3]
+        return self.slot_point(name, p, slot)
 
     # ------------------------------------------------------------ manipulation
     def pick(self, p, yaw_deg=None):        # yaw_deg: reported by see_objects, not needed by this beak
@@ -156,12 +167,13 @@ class Skills:
         self.holding = None
         return {"ok": True}
 
-    def pick_and_place(self, colour="any", target="tray", tries=None):
+    def pick_and_place(self, colour="any", target="tray", tries=None, slot=0):
         """tries: {colour: failed attempts so far} - tidy_up passes it so a stubborn block waits its turn."""
         dest = self.target_point(target)
+        centre, dest = dest, self.slot_point(target, dest, slot)
         objs = self.see_objects(None if colour in (None, "any") else [colour])
         # don't pick things that are already in the target; least-tried first
-        objs = [o for o in objs if np.linalg.norm(np.array(o["xyz"][:2]) - dest[:2]) > self.sc["target_radius_m"]]
+        objs = [o for o in objs if np.linalg.norm(np.array(o["xyz"][:2]) - centre[:2]) > self.sc["target_radius_m"]]
         if tries:
             objs = [o for o in objs if tries.get(o["colour"], 0) < 3]
             objs.sort(key=lambda o: tries.get(o["colour"], 0))
@@ -199,7 +211,7 @@ class Skills:
         n, tries = 0, {}
         for _ in range(max_items):
             try:
-                r = self.pick_and_place("any", target, tries)
+                r = self.pick_and_place("any", target, tries, slot=n)
             except SkillError:
                 break
             if r["ok"]:

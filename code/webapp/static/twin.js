@@ -269,8 +269,12 @@ async function place(p) {
   await gripper(0.3);
   holding = null;
 }
-const trayPoint = () => add(bodyPos("tray"), 0.012);      // same target as the robot's tidy_up
-const inTray = (c) => { const p = bodyPos(c), t = bodyPos("tray"); return Math.abs(p[0] - t[0]) < 0.042 && Math.abs(p[1] - t[1]) < 0.042; };
+const trayPoint = (slot = 0) => {          // same targets as the robot's tidy_up: side by side across the reach
+  const p = add(bodyPos("tray"), 0.012), k = Math.floor((slot + 1) / 2) * (slot % 2 ? -1 : 1), r = Math.hypot(p[0], p[1]);
+  const w = (info.targets?.tray?.slot_m ?? 0.032) * k;
+  return [p[0] - w * p[1] / r, p[1] + w * p[0] / r, p[2]];
+};
+const inTray = (c) => { const p = bodyPos(c), t = bodyPos("tray"); return Math.abs(p[0] - t[0]) < 0.052 && Math.abs(p[1] - t[1]) < 0.052; };
 
 let pressPoint = null;      // taught like scripts/teach.py: lower the bill tip onto the lever until it gives
 async function teachPress(sw, pitch) {
@@ -318,7 +322,7 @@ const SKILLS = {
       const left = CUBES.filter((c) => !inTray(c));
       if (!left.length) break;
       left.sort((a, b) => Math.hypot(...bodyPos(a).slice(0, 2)) - Math.hypot(...bodyPos(b).slice(0, 2)));
-      await pick(left[0]); await place(trayPoint());
+      await pick(left[0]); await place(trayPoint(CUBES.filter(inTray).length));
     }
     await moveJoints(HOME_DEG.map((v) => v * D2R));
   },

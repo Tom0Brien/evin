@@ -26,9 +26,11 @@ DEFAULTS = {
         "approach_m": 0.05,
         "safe_height_m": 0.08,          # travel height between picks (low enough to keep the beak pointing down)
         "place_lift_m": 0.003,          # put it down (almost) on the surface before opening
-        "target_radius_m": 0.035,
+        "target_radius_m": 0.05,
     },
-    "targets": {"tray": {"tag": 1, "offset": [-0.065, 0.0, 0.012]}},
+    # slot_m: blocks go side by side (0, -1, +1, ... x slot_m across the robot's reach) so the beak
+    # doesn't land on the one before
+    "targets": {"tray": {"tag": 1, "offset": [-0.08, 0.0, 0.012], "slot_m": 0.032}},
     "switches": {
         "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 120, -30, -110, 0],
                    "pitch_deg": -30, "approach_m": 0.03, "depth_m": 0.022,

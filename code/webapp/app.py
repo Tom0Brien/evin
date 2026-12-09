@@ -226,7 +226,7 @@ def create_app(robot, brain, cfg, mode="real", sim=None):
                 "skills": {k: v for k, v in SKILLS.items() if k not in MANUAL},
                 "limits_deg": [np.degrees(robot.lo[i]).round(1).item() for i in range(5)],
                 "limits_hi_deg": [np.degrees(robot.hi[i]).round(1).item() for i in range(5)],
-                "geometry": K.G, "skill_cfg": cfg["skills"], "switches": cfg["switches"],
+                "geometry": K.G, "skill_cfg": cfg["skills"], "switches": cfg["switches"], "targets": cfg["targets"],
                 "camera": {"width": cfg["camera"]["width"], "height": cfg["camera"]["height"]}}
 
     @app.post("/api/skill/{name}")

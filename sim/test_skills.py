@@ -16,6 +16,7 @@ from sim_robot import SimRobot                   # noqa: E402
 from evin import config, kinematics as K         # noqa: E402
 from evin.skills import Skills                   # noqa: E402
 from evin.watcher import Watcher                 # noqa: E402
+import build_scene as S                          # noqa: E402
 
 class Truth:
     """Stands in for the trained cooker classifier (tests the control loop, not the net)."""
@@ -58,7 +59,7 @@ def main():
     print("\n=== 1. tidy up")
     r = sk.run("tidy_up", target="tray")
     tray = sim.d.body("tray").xpos
-    inside = [c for c in ("red", "yellow", "teal") if np.all(np.abs(sim.object_pos(f"cube_{c}")[:2] - tray[:2]) < 0.042)]
+    inside = [c for c in ("red", "yellow", "teal") if np.all(np.abs(sim.object_pos(f"cube_{c}")[:2] - tray[:2]) < S.TRAY_HALF)]
     print("  result", r, "| cubes in tray:", inside)
     results["tidy_up"] = len(inside) == 3
 

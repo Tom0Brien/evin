@@ -1,7 +1,7 @@
 """
 Parametric CAD for Evin v3: a cute desk arm with 5 x Feetech STS3215 12 V bus servos.
 
-Look: enclosed, rounded box links with round joint hubs and dark side plates; a soft head with
+Look: enclosed, rounded box links with round joint hubs and white side plates; a soft head with
 a single round "eye" (the USB camera) and a duck-bill gripper.
 
 Every pitch servo sits in the distal end of the link before it, with its body centred on the
@@ -159,7 +159,7 @@ def link_lid_pts(L):
     return [(L + a, b) for a, b in LID_PTS]
 
 def side_plate(x1, r1=BODY_Z - 1.0):
-    """Dark bolt-on side plate: idle cheek with bearing pocket, tapering along the link."""
+    """White bolt-on side plate: idle cheek with bearing pocket, tapering along the link."""
     plate = CrossSection.batch_hull([circ(HUB_R), circ(r1, x1, 0)]).extrude(CHEEK_T)
     plate = warp(plate, lambda x, y, z: (x, Y_IDLE_IN - z, y))
     plate = plate - ycyl(BRG_OD / 2 + 0.1, Y_IDLE_IN - BRG_W, Y_IDLE_IN + 0.1) - ycyl(BRG_OD / 2 - 1.5, -99, 99)
@@ -310,7 +310,7 @@ def make_head():
     return part ^ slab_y(Y_IDLE_IN, 99)
 
 def make_head_plate():
-    """Dark side plate: closes the head's -y side and is the wrist's idle cheek (6800ZZ bearing)."""
+    """White side plate: closes the head's -y side and is the wrist's idle cheek (6800ZZ bearing)."""
     gx, gz = GRIP_AX
     side = head_outer() ^ slab_y(Y_IDLE_OUT, Y_IDLE_IN)
     plate = Manifold.batch_hull([ydisc(HUB_R, Y_IDLE_OUT, Y_IDLE_IN), side ^ box(-99, HEAD_X0 + 14, -99, 99, -99, 99)]) + side
@@ -381,16 +381,16 @@ def to_trimesh(m):
 PARTS = {
     "base": (make_base, None, "cream"),
     "turntable": (make_turntable, None, "cream"),
-    "shoulder_lid": (make_shoulder_lid, [90, 0, 0], "ink"),
+    "shoulder_lid": (make_shoulder_lid, [90, 0, 0], "white"),
     "upper_arm": (make_upper_arm, [-90, 0, 0], "cream"),
-    "upper_plate": (make_upper_plate, [90, 0, 0], "ink"),
-    "elbow_lid": (make_elbow_lid, [90, 0, 0], "ink"),
+    "upper_plate": (make_upper_plate, [90, 0, 0], "white"),
+    "elbow_lid": (make_elbow_lid, [90, 0, 0], "white"),
     "forearm": (make_forearm, [-90, 0, 0], "cream"),
-    "fore_plate": (make_fore_plate, [90, 0, 0], "ink"),
-    "wrist_lid": (make_wrist_lid, [90, 0, 0], "ink"),
+    "fore_plate": (make_fore_plate, [90, 0, 0], "white"),
+    "wrist_lid": (make_wrist_lid, [90, 0, 0], "white"),
     "head": (make_head, [90, 0, 0], "cream"),
-    "head_plate": (make_head_plate, [90, 0, 0], "ink"),
-    "faceplate": (make_faceplate, [0, -90, 0], "ink"),
+    "head_plate": (make_head_plate, [90, 0, 0], "white"),
+    "faceplate": (make_faceplate, [0, -90, 0], "eye"),
     "bill": (make_bill, None, "coral"),
     "jaw": (make_jaw, [-90, 0, 0], "coral"),
     "fit_test": (make_fit_test, None, "cream"),

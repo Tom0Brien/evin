@@ -145,7 +145,8 @@ def build():
   <mujoco><compiler meshdir="meshes/" balanceinertia="true" discardvisual="false" fusestatic="false" strippath="false"/></mujoco>
   <material name="cream"><color rgba="0.97 0.93 0.86 1"/></material>
   <material name="coral"><color rgba="0.97 0.52 0.43 1"/></material>
-  <material name="ink"><color rgba="0.17 0.18 0.23 1"/></material>
+  <material name="white"><color rgba="0.99 0.99 0.98 1"/></material>
+  <material name="eye"><color rgba="0.17 0.18 0.23 1"/></material>
   <material name="servo"><color rgba="0.12 0.12 0.14 1"/></material>
 {body}{joints}{fixed}
 </robot>

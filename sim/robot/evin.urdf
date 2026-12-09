@@ -4,7 +4,8 @@
   <mujoco><compiler meshdir="meshes/" balanceinertia="true" discardvisual="false" fusestatic="false" strippath="false"/></mujoco>
   <material name="cream"><color rgba="0.97 0.93 0.86 1"/></material>
   <material name="coral"><color rgba="0.97 0.52 0.43 1"/></material>
-  <material name="ink"><color rgba="0.17 0.18 0.23 1"/></material>
+  <material name="white"><color rgba="0.99 0.99 0.98 1"/></material>
+  <material name="eye"><color rgba="0.17 0.18 0.23 1"/></material>
   <material name="servo"><color rgba="0.12 0.12 0.14 1"/></material>
 
   <link name="base_link">
@@ -18,7 +19,7 @@
       <inertia ixx="4.8891e-05" ixy="-1.2253e-15" ixz="-7.3463e-16" iyy="4.8480e-05" iyz="6.9992e-07" izz="4.0357e-05"/></inertial>
     <visual><geometry><mesh filename="turntable.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <collision><geometry><mesh filename="turntable.stl" scale="0.001 0.001 0.001"/></geometry></collision>
-    <visual><geometry><mesh filename="shoulder_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
+    <visual><geometry><mesh filename="shoulder_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="shoulder_lid.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="upper_arm_link">
@@ -26,9 +27,9 @@
       <inertia ixx="3.2756e-05" ixy="-9.0445e-07" ixz="3.1439e-07" iyy="1.8017e-04" iyz="-6.9754e-09" izz="1.9127e-04"/></inertial>
     <visual><geometry><mesh filename="upper_arm.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <collision><geometry><mesh filename="upper_arm.stl" scale="0.001 0.001 0.001"/></geometry></collision>
-    <visual><geometry><mesh filename="upper_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
+    <visual><geometry><mesh filename="upper_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="upper_plate.stl" scale="0.001 0.001 0.001"/></geometry></collision>
-    <visual><geometry><mesh filename="elbow_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
+    <visual><geometry><mesh filename="elbow_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="elbow_lid.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="forearm_link">
@@ -36,17 +37,17 @@
       <inertia ixx="3.0238e-05" ixy="-5.9532e-07" ixz="2.5054e-07" iyy="1.4387e-04" iyz="-5.2402e-09" izz="1.5403e-04"/></inertial>
     <visual><geometry><mesh filename="forearm.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
     <collision><geometry><mesh filename="forearm.stl" scale="0.001 0.001 0.001"/></geometry></collision>
-    <visual><geometry><mesh filename="fore_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
+    <visual><geometry><mesh filename="fore_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="fore_plate.stl" scale="0.001 0.001 0.001"/></geometry></collision>
-    <visual><geometry><mesh filename="wrist_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
+    <visual><geometry><mesh filename="wrist_lid.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <collision><geometry><mesh filename="wrist_lid.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="head_link">
     <inertial><origin xyz="0.0471226 -0.000656015 -0.00587618"/><mass value="0.11463"/>
       <inertia ixx="5.8061e-05" ixy="9.4291e-08" ixz="-6.2257e-06" iyy="8.5541e-05" iyz="-3.4034e-07" izz="6.9239e-05"/></inertial>
     <visual><geometry><mesh filename="head.stl" scale="0.001 0.001 0.001"/></geometry><material name="cream"/></visual>
-    <visual><geometry><mesh filename="head_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
-    <visual><geometry><mesh filename="faceplate.stl" scale="0.001 0.001 0.001"/></geometry><material name="ink"/></visual>
+    <visual><geometry><mesh filename="head_plate.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="faceplate.stl" scale="0.001 0.001 0.001"/></geometry><material name="eye"/></visual>
     <visual><geometry><mesh filename="bill.stl" scale="0.001 0.001 0.001"/></geometry><material name="coral"/></visual>
     <collision><origin xyz="0.0535 0 -0.002"/><geometry><box size="0.053 0.0525 0.068"/></geometry></collision>
     <collision><origin xyz="0.0905 0 -0.0215"/><geometry><box size="0.021 0.03 0.011"/></geometry></collision>
