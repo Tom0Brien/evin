@@ -5,14 +5,17 @@ rounded "box" links with white side plates, and a rounded pebble head with one r
 and a coral **duck bill** that is the gripper. A Raspberry Pi runs everything: vision, skills, watchers and a secure web app with
 a live **MuJoCo 3D twin** running in your browser.
 
-![Evin's head](docs/head_hero.jpg)
+[![Watch Evin in simulation: hello, tidy up, rice cooker watch](docs/evin_demo_thumb.jpg)](docs/evin_demo.mp4)
 
-![3D twin](docs/twin.png)
+▶ **[Demo video](docs/evin_demo.mp4)** (44 s, simulation, real skill code): wave, tidy up three blocks
+using the camera, press COOK, then recover from a false WARM.
+
+![Evin's head](docs/head_hero.jpg)
 
 What it does out of the box:
 
-* **Pick and place** – finds coloured blocks with the head camera and puts them in a tray (`tidy_up`),
-  or picks whatever you tap in the camera picture.
+* **Pick and place** – finds coloured blocks with the head camera and puts them in a tray side by side
+  (`tidy_up`), or picks whatever you tap in the camera picture.
 * **Watchers** – "look at something, act when its state changes". The built-in one watches the rice
   cooker with a small neural-net classifier and, if the switch falls back to WARM by mistake, presses
   it back to COOK (with strict safety limits, below).
@@ -35,6 +38,8 @@ sim/sim_robot.py        MuJoCo back-end with the same interface as the real robo
 sim/test_skills.py      end-to-end tests: tidy up, press switch, watcher recovery
 sim/ricecooker_env.py   Gymnasium env for a learned, vision-feedback press   (+ train_ppo.py)
 sim/make_sim_dataset.py rendered ON/OFF/UNKNOWN images to test the classifier pipeline
+sim/make_video.py       renders the demo video (sim/out/evin_demo.mp4)
+docs/                   demo video, renders and screenshots
 code/evin/              robot code: sts.py (bus driver), robot.py, kinematics.py, vision.py,
                         skills.py, watcher.py, face.py, camera.py, config.py
 code/run_evin.py        starts everything (real arm, or --sim)
@@ -61,12 +66,26 @@ servo prices move a lot, so check before ordering.
 
 ## The head and gripper
 
-One rounded "pebble" (cream) closed on one side by a dark plate that is also the wrist's bearing cheek.
+One rounded "pebble" (cream) closed on one side by a white plate that is also the wrist's bearing cheek.
 The camera lens looks out of a dark round eye patch (the camera board mounts behind it). The gripper
 servo stands upright inside the head; its horn drives the coral lower bill, which wraps under the chin
 and closes up against the fixed upper bill. The hinge is level with the upper bill, so the lower bill
 swings away squarely and blocks are held just in front of the face. Both bills have a 90° groove so a
 block turned 45° seats its corner instead of skating off. See `docs/head_gripper_views.jpg`.
+
+How it handles things:
+
+* **Picking:** beak pointing straight down, block centre 16 mm under the upper bill; the lower bill
+  closes slowly (~0.6 s) and pushes the block up against it.
+* **Placing:** set the block down, open, then slide the bill sideways off it before lifting (a block can
+  stay wedged in the groove otherwise). Blocks go side by side across the tray (`slot_m`, 32 mm apart) so
+  the beak never lands on the last one - use a tray at least ~110 mm wide.
+* **Pressing switches:** beak open, head pitched 30° down, pressing with the tip of the rigid upper bill
+  (the lower bill is only held by the gripper servo, so it would give way). The tip is its own IK point
+  (`PRESS` in `geometry.json`).
+* **Seeing:** the camera sees the side of a block as well as its top, which drags the centre towards the
+  camera; the vision code corrects for it (under 1 mm in simulation). Blobs touching the bottom edge of
+  the picture are ignored.
 
 In simulation, grasps hold 14 of 18 times with ±4 mm position error; the misses are all a block turned
 45° *and* misjudged by 4 mm. Stick rubber (bike inner tube) on both bills for real-world grip.
@@ -131,6 +150,9 @@ EVIN_CONFIG=/tmp/evin.json python run_evin.py --sim --local   # http://127.0.0.1
 
 In `--sim` mode the dashboard drives the MuJoCo robot with the real skill code (camera stream, tap to
 pick, watcher, "Trip the cooker" button), and `/twin` runs a second copy in your browser.
+`MUJOCO_GL=egl python sim/make_video.py` renders the demo video (about 15 min).
+
+![3D twin](docs/twin.png)
 
 ![Dashboard](docs/dashboard.png)
 
