@@ -7,3 +7,4 @@ uvicorn>=0.29
 python-multipart>=0.0.9
 pyserial>=3.5
 # opencv-contrib-python-headless   # only if apt's python3-opencv lacks cv2.aruco (Bookworm's has it)
+# gpiozero ships with Raspberry Pi OS (used only for the optional E-STOP input, config "estop")

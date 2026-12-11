@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/evin_logo.svg" alt="evin" width="260"></p>
+
 # Evin – a cute, general-purpose desk arm (that also keeps your rice cooker on)
 
 Evin is a 4-DOF + gripper desk robot arm built from **5 × Feetech STS3215 12 V bus servos**, 3D-printed
@@ -33,6 +35,7 @@ been run on a physical arm yet – build carefully and use the fit test first.
 ```
 cad/arm_cad.py          parametric CAD (manifold3d) -> stl/*.stl         python cad/arm_cad.py
 cad/verify.py           printability + assembly + joint-sweep check -> docs/cad_verification.md
+cad/pi_case.py          Pi 4/5 case with E-STOP + power switch -> stl/pi_case_*.stl, docs/evin_logo.svg
 stl/                    printable parts (see print list)
 sim/build_urdf.py       URDF + meshes + code/evin/geometry.json from the CAD
 sim/build_scene.py      MuJoCo scene: desk, cubes, tray, rice cooker with a latching COOK lever
@@ -175,6 +178,36 @@ The choice is remembered in `sim/robot/theme.txt`. This repo is currently set to
 `docs/black_head_views.jpg`. The skill tests pass the same in black (the vision only looks for
 saturated colours, so a black arm and foot in view don't matter).
 
+## Pi case, with E-STOP and power switch
+
+![Pi case](docs/pi_case.jpg)
+
+The Pi lives next to Evin in its own case (`python cad/pi_case.py` → `stl/pi_case_base.stl`,
+`pi_case_lid.stl`, `pi_case_estop_collar.stl`). It fits a Pi 4 or Pi 5 (with the Pi 5 Active Cooler),
+has the Evin logo sunk into the lid (one colour, prints fine in black), vents over the cooler, and a
+**power bay** beside the board:
+
+```
+12 V in (panel DC jack) ── power rocker ──┬── 12 V→5 V 5 A buck ── right-angle USB-C ── Pi
+                                          └── E-STOP (NC) ── 12 V out (grommet) ── servo bus adapter
+```
+
+* **Power switch** turns everything on and off from one 12 V supply. No separate Pi supply.
+* **E-STOP** (big red mushroom, latching: push to stop, twist to release) cuts the **servos' power in
+  hardware**, whatever the software is doing. The arm goes limp and settles onto the desk (the foot
+  keeps it upright, 0.3° tilt in the simulated limp-arm test). The Pi stays on.
+* Optional: wire the E-stop's second (NO) contact between a GPIO and GND and set `"estop": {"gpio": 17}`
+  in the config. The software then stops the running skill, disarms the watchers, refuses new moves
+  while it's pressed, and turns the servos back on when it's released (press Home before carrying on).
+* The Pi's HDMI ports face into the bay (Evin runs headless). Its USB and Ethernet face out at the back,
+  next to the DC jack and the 12 V lead. The micro-SD slot is reachable at the other end.
+
+Print: base as-is, lid logo-face down, collar top-face down. All three are watertight single pieces;
+the port openings bridge, so no supports. Extra parts (≈ A$30): 16 mm latching mushroom E-stop with
+1NO + 1NC contacts, KCD1 rocker switch (snap-in, 19 × 13 mm), 5.5 × 2.1 mm panel DC jack, 12 V→5 V 5 A
+USB-C buck converter, short right-angle USB-C cable, 6 mm grommet, 18 AWG wire, 11 × M2.5 self-tapping
+screws, 4 rubber feet. The buck converter is zip-tied through the slots in the bay floor.
+
 ## Print list (`stl/`)
 
 Classic colours (or everything black, see above) – Cream: `base`, `turntable`, `upper_arm`, `forearm`, `head` · White: `foot`, `shoulder_lid`, `upper_plate`,
@@ -203,7 +236,8 @@ bash scripts/fetch_web_vendor.sh    # three.js + MuJoCo WebAssembly for the 3D t
 python run_evin.py                  # https://<pi>.local:8443
 ```
 
-Wiring: servos daisy-chain on the bus adapter; adapter USB-C → Pi; 12 V adapter → bus adapter DC jack;
+Wiring: servos daisy-chain on the bus adapter; adapter USB-C → Pi; 12 V adapter → the Pi case's DC jack,
+and the case's 12 V lead (through the E-STOP) → bus adapter DC jack;
 camera USB → Pi (route both as in "Cables" above). To start on boot:
 `sudo cp evin.service /etc/systemd/system/ && sudo systemctl enable --now evin`.
 

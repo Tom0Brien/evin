@@ -128,6 +128,9 @@ class Brain:
 
     def run_skill(self, name, args):
         """Start a skill in the background (the web app calls this). False if busy."""
+        if getattr(self, "estopped", False):
+            self.log(f"{name} refused: E-STOP is pressed", "warn")
+            return False
         if not self.busy.acquire(blocking=False):
             return False
         def go():

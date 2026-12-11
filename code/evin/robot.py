@@ -103,13 +103,7 @@ class RealRobot(Robot):
             self.lo[i] = max(self.lo[i], np.radians(s[j]["min"]))
             self.hi[i] = min(self.hi[i], np.radians(s[j]["max"]))
         self.bus = STSBus(s["port"], s["baud"])
-        for j in JOINTS:
-            c = s[j]
-            if not self.bus.ping(c["id"]):
-                raise IOError(f"servo {j} (id {c['id']}) not answering - check wiring/IDs")
-            self.bus.set_acc(c["id"], s["acceleration"])
-            self.bus.set_torque_limit(c["id"], c.get("torque_limit", 1000))
-            self.bus.torque(c["id"], True)
+        self.enable()
         self.cam = Camera(cfg["camera"])
         self._K, self._dist = self.cam.intrinsics()
         self._q = self.read_joints()
@@ -155,6 +149,17 @@ class RealRobot(Robot):
 
     def intrinsics(self):
         return self._K, self._dist
+
+    def enable(self):
+        """(re)configure and power the servos: at start-up and after the E-STOP is released"""
+        s = self.cfg
+        for j in JOINTS:
+            c = s[j]
+            if not self.bus.ping(c["id"]):
+                raise IOError(f"servo {j} (id {c['id']}) not answering - check wiring/IDs")
+            self.bus.set_acc(c["id"], s["acceleration"])
+            self.bus.set_torque_limit(c["id"], c.get("torque_limit", 1000))
+            self.bus.torque(c["id"], True)
 
     def relax(self):
         for j in JOINTS:

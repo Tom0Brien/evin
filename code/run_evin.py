@@ -55,6 +55,9 @@ def main():
     brain = Brain(robot, skills, cfg, classifiers)
     skills.log = brain.log
     threading.Thread(target=brain.loop, daemon=True).start()
+    if not a.sim:
+        from evin.estop import EStop
+        EStop(robot, brain, cfg)
     brain.run_skill("home", {})
 
     from webapp.app import create_app

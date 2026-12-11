@@ -44,6 +44,7 @@ DEFAULTS = {
                    "debounce_s": 4.0, "min_confidence": 0.85, "window_min": 25,
                    "max_actions": 2, "min_gap_s": 120},
     },
+    "estop": {"gpio": None},          # BCM pin wired to the case E-STOP's NO contact (optional)
     "web": {"host": "0.0.0.0", "port": 8443, "username": "admin", "password_hash": None,
             "session_secret": None, "certfile": "certs/cert.pem", "keyfile": "certs/key.pem",
             "notify_url": None},
