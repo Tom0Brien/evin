@@ -56,8 +56,12 @@ Y_IDLE_IN = Y_LID_OUT - 1.0             # -20.25 side plate inner face
 Y_IDLE_OUT = Y_IDLE_IN - CHEEK_T        # -26.25
 
 # foot: a wide ballasted plate the base bolts onto (the dome alone is 120 mm across - too narrow)
-FOOT_R, FOOT_T = 100.0, 8.0             # 200 mm round, 8 mm thick
-BALLAST_R0, BALLAST_R1, BALLAST_D = 64.0, 94.0, 6.0   # underside pockets for ~600 g of steel
+FOOT_R, FOOT_T = 100.0, 16.0            # 200 mm round (fits the K1 bed with its skirt), 16 mm thick
+BALLAST_R0, BALLAST_R1 = 64.0, 85.0     # underside ring pocket for steel
+BALLAST_C = 42.0                        # + a round pocket under the base
+BALLAST_ROOF = 2.4                      # plastic over the pockets (printed first: the foot prints upside down)
+BALLAST_D = FOOT_T - BALLAST_ROOF       # 13.6 mm deep
+GRIP_M4, GRIP_M25, GRIP_WOOD = 4.6, 5.5, 5.41   # plastic each screw passes through, as on the 8 mm foot -> same screws
 
 # cable routing (see README "Cables"): servo bus + camera USB run on the -y ("idle") side.
 # At every pitch joint the cable leaves the servo through a window in its lid, hooks round a post on
@@ -234,36 +238,49 @@ def make_base():
 
 # ============================================================== foot (its own frame: desk = 0, top = FOOT_T)
 FOOT_SCREWS = [(50 * np.cos(np.radians(a)), 50 * np.sin(np.radians(a))) for a in (45, 135, 225, 315)]
-ADAPTER = (-79.0, 0.0)                   # Bus Servo Adapter (A) centre, behind the base
+ADAPTER = (-78.0, 0.0)                   # Bus Servo Adapter (A) centre, behind the base (board edge 1.5 mm off the dome)
 ADAPTER_HOLES = [(sx * 14.0, sy * 18.5) for sx in (-1, 1) for sy in (-1, 1)]   # its 28 x 37 mm hole pattern
 
-# six bumpers out on the ribs: the support hexagon's inner radius is 89 cos 30 = 77 mm (a tripod would give 40)
-FOOT_PADS = [(89.0 * np.cos(np.radians(a + 30)), 89.0 * np.sin(np.radians(a + 30))) for a in range(0, 360, 60)]
+# twelve bumpers out on the rim, 30 deg apart: the support 12-gon's inner radius is 93 cos 15 = 90 mm (a tripod would give 47)
+PAD_R = FOOT_R - 7.0
+FOOT_PADS = [(PAD_R * np.cos(np.radians(a)), PAD_R * np.sin(np.radians(a))) for a in range(0, 360, 30)]
 PAD_H = 2.0                               # bumper height left proud of the foot
 
+def foot_pockets():
+    """The steel pockets under the foot (desk side, z = 0 .. BALLAST_D): a ring + a centre disc,
+    minus six ribs (the desk screws sit on the three wider ones) and a boss round each bus-adapter screw."""
+    pock = Manifold.cylinder(BALLAST_D, BALLAST_R1, BALLAST_R1, 96) - Manifold.cylinder(BALLAST_D, BALLAST_R0, BALLAST_R0, 96)
+    pock = pock + Manifold.cylinder(BALLAST_D, BALLAST_C, BALLAST_C, 96)
+    keep = Manifold()
+    for a in range(30, 360, 60):
+        hw = 8.0 if a in (90, 210, 330) else 6.0
+        keep = keep + box(BALLAST_R0 - 1, BALLAST_R1 + 1, -hw, hw, -1, BALLAST_D + 1).rotate([0, 0, a])
+    ax, ay = ADAPTER
+    for dx, dy in ADAPTER_HOLES:            # solid boss round each bus-adapter screw (3.4 mm wall round its head pocket)
+        keep = keep + Manifold.cylinder(BALLAST_D + 2, 6.0, 6.0, 48).translate([ax + dx, ay + dy, -1])
+    return pock - keep
+
 def make_foot():
-    """200 mm ballast foot. The base bolts on with 4 x M4 (nuts in hex pockets underneath); six
-    underside pockets take ~600 g of steel (washers / steel shot set in glue); the servo bus adapter
-    sits on brass standoffs behind the base, right next to the base's cable hole.
+    """200 x 16 mm ballast foot. The base bolts on with 4 x M4 (nuts pushed up hex tunnels from underneath);
+    a ring pocket and a centre pocket underneath take the steel (washers / steel shot set in glue); the servo
+    bus adapter sits on brass standoffs behind the base, right next to the base's cable hole.
+    Every screw passes through the same thickness of plastic as on the old 8 mm foot, so the screws are unchanged.
     Printed upside down (top face on the bed): every pocket then opens upward, no supports."""
     foot = Manifold.cylinder(FOOT_T, FOOT_R, FOOT_R - 2.0, 128)
-    ring = Manifold.cylinder(BALLAST_D, BALLAST_R1, BALLAST_R1, 96) - Manifold.cylinder(BALLAST_D, BALLAST_R0, BALLAST_R0, 96)
-    ribs = Manifold()
-    for a in range(0, 360, 60):
-        ribs = ribs + box(BALLAST_R0 - 1, BALLAST_R1 + 1, -6, 6, -1, BALLAST_D + 1).rotate([0, 0, a + 30])
-    foot = foot - (ring - ribs).translate([0, 0, -0.01])
-    for x, y in FOOT_SCREWS:
-        foot = foot - Manifold.cylinder(20, 2.2, 2.2, 20).translate([x, y, -1])
-        foot = foot - Manifold.cylinder(3.4, 4.1, 4.1, 6).translate([x, y, -0.01])     # M4 nut pocket
+    foot = foot - foot_pockets().translate([0, 0, -0.01])
     ax, ay = ADAPTER
+    for x, y in FOOT_SCREWS:
+        foot = foot - Manifold.cylinder(FOOT_T + 2, 2.2, 2.2, 20).translate([x, y, -1])
+        foot = foot - Manifold.cylinder(FOOT_T - GRIP_M4, 4.1, 4.1, 6).translate([x, y, -0.01])     # M4 nut tunnel
     for dx, dy in ADAPTER_HOLES:            # M2.5 x 5 mm brass standoffs, screwed up from underneath
-        foot = foot - Manifold.cylinder(20, 1.4, 1.4, 16).translate([ax + dx, ay + dy, -1])
-        foot = foot - Manifold.cylinder(2.5, 2.6, 2.6, 24).translate([ax + dx, ay + dy, -0.01])      # screw head
+        foot = foot - Manifold.cylinder(FOOT_T + 2, 1.4, 1.4, 16).translate([ax + dx, ay + dy, -1])
+        foot = foot - Manifold.cylinder(FOOT_T - GRIP_M25, 2.6, 2.6, 24).translate([ax + dx, ay + dy, -0.01])   # screw head
     for a in (90, 210, 330):                # optional: 3 x No.8 countersunk wood screws to fix it to the desk
         x, y = 78 * np.cos(np.radians(a)), 78 * np.sin(np.radians(a))
-        foot = foot - Manifold.cylinder(20, 2.3, 2.3, 20).translate([x, y, -1])
-        foot = foot - Manifold.cylinder(2.6, 2.3, 4.9, 24).translate([x, y, FOOT_T - 2.59])
-    for x, y in FOOT_PADS:                  # self-adhesive rubber bumpers (11 mm) under the ribs
+        foot = foot - Manifold.cylinder(FOOT_T + 2, 2.3, 2.3, 20).translate([x, y, -1])
+        foot = foot - Manifold.cylinder(2.6, 2.3, 4.9, 24).translate([x, y, GRIP_WOOD - 0.01])
+        foot = foot - Manifold.cylinder(FOOT_T, 4.9, 4.9, 24).translate([x, y, GRIP_WOOD + 2.58])
+    for x, y in FOOT_PADS:                  # self-adhesive rubber bumpers (11 mm) on the rim, outside the pockets
         foot = foot - Manifold.cylinder(0.6, 5.8, 5.8, 32).translate([x, y, -0.01])
     return foot
 

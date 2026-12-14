@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BED = (220, 220, 250)
+SKIRT = 7.0        # mm the slicer's skirt runs outside the part (PrusaSlicer: 6 mm distance + one line); must stay on the bed
 TOL = 5.0          # mm^3 of overlap that counts as a real clash (mesh noise / intended press fits are below this)
 out = []
 def say(s=""):
@@ -23,7 +24,7 @@ def say(s=""):
 
 # ------------------------------------------------------------------ 1. parts as printed
 say("## 1. Parts, in print orientation\n")
-say("| part | watertight, one piece | size (mm) | fits bed | on bed | overhang > 45° | of it needing support | walls < 1.2 mm | thinnest wall (1st pct) |")
+say("| part | watertight, one piece | size (mm) | fits bed (with skirt) | on bed | overhang > 45° | of it needing support | walls < 1.2 mm | thinnest wall (1st pct) |")
 say("|---|---|---|---|---|---|---|---|---|")
 problems = []
 for f in sorted(os.listdir(os.path.join(ROOT, "stl"))):
@@ -35,7 +36,7 @@ for f in sorted(os.listdir(os.path.join(ROOT, "stl"))):
         continue
     one = m.is_watertight and m.body_count == 1
     ext = m.extents
-    fits = all(e <= b for e, b in zip(sorted(ext[:2]) + [ext[2]], sorted(BED[:2]) + [BED[2]]))
+    fits = all(e <= b for e, b in zip(sorted(ext[:2] + 2 * SKIRT) + [ext[2]], sorted(BED[:2]) + [BED[2]]))
     a = m.area_faces; n = m.face_normals; c = m.triangles_center
     on_bed = a[(n[:, 2] < -0.99) & (c[:, 2] < 0.05)].sum()
     over = (n[:, 2] < -np.cos(np.radians(45))) & (c[:, 2] > 0.3)
