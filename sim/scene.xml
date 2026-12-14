@@ -38,18 +38,24 @@
     <light pos="0.3 -0.3 0.9" dir="-0.25 0.3 -1" diffuse="0.45 0.45 0.45" specular="0.1 0.1 0.1" castshadow="true" />
     <geom name="desk" type="plane" size="1 1 0.01" material="desk" contype="1" conaffinity="3" />
     <body name="base_link">
-      <inertial pos="-0.00221978 -4.61045e-12 0.00827972" quat="-7.27029e-10 0.711483 7.04973e-10 0.702704" mass="0.84484" diaginertia="0.00353247 0.001903 0.00179653" />
+      <inertial pos="-0.00174979 2.61528e-11 0.0111436" quat="9.01014e-11 0.71175 -4.85725e-11 0.702433" mass="1.08588" diaginertia="0.00484831 0.0026113 0.00250439" />
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.17 0.18 1" density="0" mesh="foot" />
-      <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.17 0.18 1" density="0" mesh="base" />
-      <geom quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="base" contype="2" conaffinity="0" group="3" />
+      <geom pos="4.66207e-18 4.74579e-27 -2.98372e-16" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.17 0.18 1" density="0" mesh="base" />
+      <geom pos="4.66207e-18 4.74579e-27 -2.98372e-16" quat="1 0 0 0" type="mesh" rgba="0.5 0.5 0.5 0" mesh="base" contype="2" conaffinity="0" group="3" />
       <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.07 0.07 0.08 1" density="0" mesh="servo_base" />
-      <geom size="0.005 0.005 0.0016" pos="0.0770763 0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
-      <geom size="0.005 0.005 0.0016" pos="0 0.089 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
-      <geom size="0.005 0.005 0.0016" pos="-0.0770763 0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
-      <geom size="0.005 0.005 0.0016" pos="-0.0770763 -0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
-      <geom size="0.005 0.005 0.0016" pos="0 -0.089 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
-      <geom size="0.005 0.005 0.0016" pos="0.0770763 -0.0445 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
-      <body name="turntable_link" pos="0 0 0.05">
+      <geom size="0.005 0.005 0.0016" pos="0.093 0 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0.0805404 0.0465 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0.0465 0.0805404 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0 0.093 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="-0.0465 0.0805404 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="-0.0805404 0.0465 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="-0.093 0 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="-0.0805404 -0.0465 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="-0.0465 -0.0805404 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0 -0.093 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0.0465 -0.0805404 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <geom size="0.005 0.005 0.0016" pos="0.0805404 -0.0465 -0.0004" type="box" rgba="0.5 0.5 0.5 0" contype="2" conaffinity="0" group="3" />
+      <body name="turntable_link" pos="0 0 0.058">
         <inertial pos="-2.92832e-05 -0.000106198 0.0255437" quat="0.995658 0.0423346 0.00422263 -0.0827987" mass="0.09297" diaginertia="4.89786e-05 4.85533e-05 4.0408e-05" />
         <joint name="base_yaw" range="-2.618 2.618" actuatorfrcrange="-2.9 2.9" damping="0.1" frictionloss="0.03" armature="0.01" />
         <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.17 0.17 0.18 1" density="0" mesh="turntable" />

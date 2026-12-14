@@ -63,11 +63,11 @@ code/aruco_tags_30mm.pdf  print at 100 %: tag 0 = cooker, tag 1 = tray
 | 32×32 mm USB camera board (28 mm hole spacing, ~70–80° FOV) | 1 | 8–12 | Any UVC camera that fits the head works. |
 | 6800ZZ bearing 10×19×5 | 3 | 5 (10-pack) | Idle side of shoulder, elbow, wrist. |
 | Screw kit M2 / M2.5 self-tapping / M3, 4 × M4×12 + nuts, 4 × M2.5×5 brass standoffs | 1 | 8 | |
-| ~600 g of steel for the foot: M10/M12 steel washers or steel shot | – | 8–12 | Bunnings. Glued into the six pockets under the foot. |
-| 6 self-adhesive rubber bumpers, ~11 mm | 1 pack | 4 | Under the foot's ribs. |
+| ~780 g of steel for the foot: steel shot or M10/M12 steel washers | – | 8–12 | Glued into the ring and centre pockets under the foot (~180 cm³; 780 g assumes they end up ~55 % full of steel). |
+| 12 self-adhesive rubber bumpers, ~11 mm | 1 pack | 4 | Round the foot's rim (93 mm radius). |
 | 2.5 mm zip ties | 1 pack | 3 | Cable run along the side plates. |
 | Thin USB cable for the camera, 1–1.5 m | 1 | 5 | Thin and flexible: it runs over the joints with the bus cable. |
-| PLA: ~0.45 kg cream, ~0.3 kg white, a little dark grey and coral | – | 20 | The foot alone is ~75 g. |
+| PLA: ~0.45 kg cream, ~0.35 kg white, a little dark grey and coral | – | 20 | The foot alone is ~140 g. |
 | Raspberry Pi (any 4/5; you have one) | 1 | – | |
 
 The earlier A$150 target is reachable if you already have PLA and screws and catch a servo deal;
@@ -104,7 +104,8 @@ In simulation, grasps hold 14 of 18 times with ±4 mm position error; the misses
 
 The robot weighs ~0.6 kg and reaches out ~230 mm, so a bare 120 mm base is far too small: in simulation
 (base sitting loose on the desk) it tipped over during an ordinary tidy-up. Evin therefore stands on
-a **200 mm foot with ~600 g of steel** set into six pockets underneath, on six rubber bumpers.
+a **200 mm × 16 mm foot with ~780 g of steel** set into a ring and a centre pocket underneath, on twelve rubber
+bumpers round its rim. It is sized to print on a 220 × 220 mm bed with the slicer's skirt (214 mm wide in all).
 
 | Base | Tidy up | Arm flat out, power lost | Fast ±115° swing at 180°/s |
 |---|---|---|---|
@@ -112,12 +113,15 @@ a **200 mm foot with ~600 g of steel** set into six pockets underneath, on six r
 | 200 mm foot, no steel | falls over | tips 44° | falls over |
 | **200 mm foot + 600 g steel** | rocks 3.6°, stays put | 0.3° | rocks 7°, slides ~5 cm |
 
-Statically, with the steel, the centre of mass stays at least 24 mm inside the bumpers in every pose
-(arm stretched flat, any base angle, or carrying 100 g at full reach), 24–43 mm while working. Normal moves are limited to 90°/s, but a
+(This table was simulated with the earlier 200 × 8 mm foot on six bumpers and 600 g of steel; it has not been re-run for the
+current foot, which is heavier and stands on twelve bumpers further out.)
+
+Statically, with the steel, the centre of mass stays at least 46 mm inside the bumpers with the arm stretched
+flat (any base angle) and 29 mm carrying 100 g at full reach (the old 200 × 8 mm foot: 25 and 5 mm). Normal moves are limited to 90°/s, but a
 hard spin can still slide it on a smooth desk: for a permanent spot, use the three countersunk holes in
-the foot (No. 8 wood screws) or a non-slip mat. The base bolts to the foot with 4 × M4 (nuts sit in
-pockets underneath); the bus adapter sits on brass standoffs behind it. Blocks need to be at least
-~110 mm from the base centre (the foot is in the way closer in); the beak can pick straight down out to
+the foot (No. 8 wood screws) or a non-slip mat. The base bolts to the foot with 4 × M4 (push the nuts up the
+hex tunnels underneath; every screw goes through the same thickness of plastic as on the old 8 mm foot, so the screw lengths are unchanged); the bus adapter sits on brass standoffs behind it. Blocks need to be at least
+~112 mm from the base centre (the foot is in the way closer in); the beak can pick straight down out to
 ~175 mm.
 
 ## Cables

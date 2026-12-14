@@ -19,7 +19,8 @@ os.makedirs(MESH, exist_ok=True)
 
 PLA = 0.45e-3          # g/mm^3: chunky parts printed with 3 walls + 15 % gyroid infill
 SERVO_G = 55.0         # STS3215
-BALLAST_G = 600.0      # steel set into the foot
+STEEL_BULK = 4.3e-3   # g/mm^3: steel shot or stacked washers fill ~55 % of a pocket (solid steel is 7.85e-3)
+BALLAST_G = round(C.foot_pockets().volume() * STEEL_BULK, -1)    # steel set into the foot
 
 GX, GZ = C.GRIP_AX
 TCP = (93.0, 0.0, C.BEAK_Z - 18.0)                 # centre of a 24 mm block in front of the face; 6 mm under the bill (room for a cube turned 45 deg)
@@ -30,7 +31,7 @@ def servo_box_link(L):      # servo body in a link frame (axis at x = L, body to
 
 BOXES = {
     "base_link": [((-(C.S_L / 2 - C.S_OFF), 0, C.FOOT_T + C.BASE_FACE - C.S_H / 2), (C.S_L, C.S_W, C.S_H), SERVO_G),
-                  ((0, 0, C.FOOT_T / 2), (170, 170, C.BALLAST_D), BALLAST_G),        # steel in the foot
+                  ((0, 0, C.BALLAST_D / 2), (2 * C.BALLAST_R1, 2 * C.BALLAST_R1, C.BALLAST_D), BALLAST_G),        # steel in the foot
                   ((C.ADAPTER[0], 0, C.FOOT_T + 6), (33, 42, 10), 16.0)],             # bus adapter
     "turntable_link": [((0, 0, C.SH_Z - (C.S_L / 2 - C.S_OFF)), (C.S_W, C.S_H, C.S_L), SERVO_G)],
     "upper_arm_link": [servo_box_link(C.L1)],
