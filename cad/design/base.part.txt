@@ -1,0 +1,120 @@
+partdown 2
+// Base: a flared stand. Steel goes in the pockets underneath, the turning servo in the middle,
+// and the servo adapter board in the tail. Prints as it stands, with bridges only.
+part "Base" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param rim_r: length = 95 in 90..105 "Foot radius"
+  param top_z: length = 49.6 in 48..60 "Height"
+  param neck_r: length = 46 in 45..50 "Neck radius"
+  param edge_h: length = 13 in 10..18 "Height of the outer edge"
+  param tail_x: length = 104 in 100..118 "Length of the tail from the middle"
+  param servo_z: length = 31.3 in 31..40 "Height of the servo's middle"
+  param roller_r: length = 36 in 35..37 "Radius of the bearing ring"
+  let floor_t = 2.6
+  let roller_z = top_z + 0.4 - 9.5 - 0.15
+
+  // Flared body
+  sketch profile on xz {
+    half = path([0, 0], line([rim_r, 0]), line([rim_r, edge_h - 2]), arc([rim_r - 2, edge_h], radius: 2, way: ccw), arc([neck_r, top_z - 1.5], through: [60, 24.5]), line([neck_r - 1.5, top_z]), line([0, top_z]))
+  }
+  body = revolve(profile, axis: y)
+
+  // Tail: a fan that houses the adapter board, with its sockets facing out at the end
+  sketch tail_root on yz(-25) { root = polygon([[-20, 0], [20, 0], [20, 38], [-20, 38]], corner: [0, 0, 12, 12]) }
+  sketch tail_end on yz(-tail_x) { end = polygon([[-29, 0], [29, 0], [29, 27], [-29, 27]], corner: [0, 0, 9, 9]) }
+  tail = loft([tail_root, tail_end])
+  // Feather lines on the tail
+  feather_mid = cut(along: [[-66, 0, 32.6], [-tail_x - 2, 0, 27.1]], d: 2)
+  feather_left = cut(along: [[-66, 9, 32.6], [-tail_x - 2, 11.5, 27.1]], d: 2)
+  feather_right = cut(along: [[-66, -9, 32.6], [-tail_x - 2, -11.5, 27.1]], d: 2)
+  tail_soft = fillet(edges(tail.end, tail.sides, convex), 1.5)
+
+  // Cup under the turret. The loop of cable that lets it turn lies in here.
+  sketch cup_plan on xy(top_z) { cup = circle(r: 41.5) }
+  cup = cut(cup_plan, depth: top_z - 6)
+
+  // Sleeve that holds the turning servo, with its output up and its plugs down
+  sketch sleeve_plan on xy(3) { sleeve = rect(31, 56, center: [0, -14.6], corner: 3) & circle(r: 43) }
+  sleeve = extrude(sleeve_plan, servo_z + 10)
+  // Four pillars that carry the ball bearings under the turret
+  sketch pillar_plan on xy(3) { pillars = turn(spin(rect(12.5, 25, center: [36.5, 0]), count: 4), 45 deg) }
+  pillars = extrude(pillar_plan, roller_z - 3)
+
+  // Pocket for the servo. It stands on two ledges, and the horn stays above the sleeve.
+  sketch servo_plan on xy(top_z) { servo = polygon([[-s.half_w - 0.25, -s.far - 0.25], [s.half_w + 0.25, -s.far - 0.25], [s.half_w + 0.25, 7.3], [9.5, s.near + 0.25], [-9.5, s.near + 0.25], [-s.half_w - 0.25, 7.3]]) }
+  servo_pocket = cut(servo_plan, depth: top_z - servo_z + s.rear_lid)
+  // Room under the servo for its plugs, its free horn and the cables to the tail and to the turret
+  sketch wire_plan on xy(servo_z - s.rear_lid + 0.01) {
+    plugs = rect(20.6, 6.6, center: [0, -s.plug_x])
+    horn = circle(r: 10.5)
+    rib = rect(19.4, 11, center: [0, -24.5])
+  }
+  wire_room = cut(wire_plan, depth: 20)
+  sketch duct_plan on xy(13) { duct = rect(92, 7, center: [-20, -s.plug_x], corner: 2) }
+  wire_duct = cut(duct_plan, depth: 14)
+  sketch riser_plan on xy(20) { riser = rect(9, 10, center: [21.5, -12.5], corner: 2) }
+  cable_riser = cut(riser_plan, depth: 21)
+
+  // Slots for four 6800ZZ bearings (10 x 19 x 5) and half-round seats for their pins
+  sketch roller_plan on xy(top_z) { slots = turn(spin(rect(5.5, 20.4, center: [roller_r, 0]), count: 4), 45 deg) }
+  roller_slots = cut(roller_plan, depth: top_z - roller_z + 9.9)
+  let c = 0.70710678
+  seat_a = cut(along: [[30 * c, 30 * c, roller_z], [41.2 * c, 41.2 * c, roller_z]], d: 10.1)
+  seat_b = cut(along: [[-30 * c, 30 * c, roller_z], [-41.2 * c, 41.2 * c, roller_z]], d: 10.1)
+  seat_c = cut(along: [[-30 * c, -30 * c, roller_z], [-41.2 * c, -41.2 * c, roller_z]], d: 10.1)
+  seat_d = cut(along: [[30 * c, -30 * c, roller_z], [41.2 * c, -41.2 * c, roller_z]], d: 10.1)
+
+  // Ballast pocket for about 600 g of steel washers, nuts or shot, open underneath.
+  // why: its roof slopes at 60 degrees from upright, so that it prints without supports
+  sketch ballast_plan on xz { ballast = polygon([[50, -1], [rim_r - 4, -1], [rim_r - 4, 3.4], [57.5, 22.8], [50, 22.8]]) }
+  ballast = cut(ballast_plan, axis: y)
+  // Six ribs across it carry the floor screws; the block behind them is the tail
+  sketch rib_plan on xy(1) {
+    ribs = turn(spin(rect(42, 6, center: [70.5, 0]), count: 6), 30 deg) + turn(spin(circle(r: 5.5, center: [72, 0]), count: 6), 30 deg)
+    root = rect(48, 58, center: [-68.5, 0]) & circle(r: rim_r - 3.6)
+  }
+  ribs = extrude(rib_plan, 11)
+  sketch inner_rib_plan on xy(11) {
+    ribs = turn(spin(rect(11, 6, center: [54.5, 0]), count: 6), 30 deg)
+    root = rect(20, 58, center: [-52, 0]) & circle(r: 60)
+  }
+  inner_ribs = extrude(inner_rib_plan, 11)
+
+  // Bay in the tail for the adapter board (42 x 33 mm, up to 18.5 mm tall)
+  // rough: the board's socket positions are not published, so the window takes in the whole end
+  sketch bay_plan on yz(-58) { bay = polygon([[-21.5, 0], [21.5, 0], [21.5, 17], [15, 24], [-15, 24], [-21.5, 17]], corner: [0, 0, 2, 2, 2, 2]) }
+  bay = cut(bay_plan, depth: tail_x - 58 - 2.4)
+  sketch window_plan on yz(-tail_x + 5) { window = rect(39, 15.5, center: [0, 13.4], corner: 3) }
+  window = cut(window_plan, depth: 10)
+
+  // Screws: six M3 for the floor plate, four M2 up into the servo
+  sketch floor_screw_plan on xy(10.5) { screws = turn(spin(circle(d: 2.6, center: [72, 0]), count: 6), 30 deg) }
+  floor_screws = cut(floor_screw_plan, depth: 9)
+  sketch servo_screw_plan on xy(16) { screws = repeat(circle(d: 2.3), at: [[10.25, -8.3], [-10.25, -8.3], [10.25, -32.8], [-10.25, -32.8]]) }
+  servo_screws = cut(servo_screw_plan, depth: 16)
+  sketch servo_head_plan on xy(12.4) { heads = repeat(circle(d: 4.6), at: [[10.25, -8.3], [-10.25, -8.3], [10.25, -32.8], [-10.25, -32.8]]) }
+  servo_heads = cut(servo_head_plan, depth: 13)
+
+  // The floor plate is the lowest layer, so the base itself starts above it
+  under_floor = cut(below: xy(floor_t))
+
+  // Name on the front edge
+  sketch name_plan on yz { name = text("EVIN", height: 5.6, font: bold, at: [0, 4.2], align: center) }
+  name = cut(name_plan, depth: 0.6, wrap: body.sides.near([rim_r, 0, 6]))
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame yaw = place(origin: [0, 0, top_z + 0.4], z: [0, 0, 1], x: [1, 0, 0])
+  frame bay_0 = place(origin: [0, 0, 3], z: [0, 0, 1], x: [cos(0 deg), sin(0 deg), 0])
+  frame bay_60 = place(origin: [0, 0, 3], z: [0, 0, 1], x: [cos(60 deg), sin(60 deg), 0])
+  frame bay_120 = place(origin: [0, 0, 3], z: [0, 0, 1], x: [cos(120 deg), sin(120 deg), 0])
+  frame bay_240 = place(origin: [0, 0, 3], z: [0, 0, 1], x: [cos(240 deg), sin(240 deg), 0])
+  frame bay_300 = place(origin: [0, 0, 3], z: [0, 0, 1], x: [cos(300 deg), sin(300 deg), 0])
+  frame servo_seat = place(origin: [0, 0, servo_z], z: [0, 0, 1], x: [0, 1, 0])
+  frame rollers = spin(place(origin: [roller_r * c, roller_r * c, roller_z], z: [1, 1, 0], x: [0, 0, 1]), count: 4, about: z)
+  frame print_bed = place(origin: [0, 0, floor_t], z: [0, 0, -1])
+}

@@ -1,4 +1,4 @@
-"""Forward / inverse kinematics for Evin v3 (metres, radians). Constants come from
+"""Forward / inverse kinematics for Evin mk2 (metres, radians). Constants come from
 geometry.json, written by sim/build_urdf.py from the CAD, so code, URDF and parts agree.
 
 World frame: origin on the desk under the base axis, x forward, z up. The arm is planar

@@ -127,8 +127,8 @@ film.caption = f"done: {n_in} of 3 blocks in the tray"; print("in tray:", n_in)
 sk.home(); sim.sleep(1.0); film.speed = 1.0; film.hold(1.0); film.stop()
 
 # 3. rice cooker: press COOK, then a false OFF and the watcher fixes it
-cook = np.array([0.0, 0.14, 0.13])
-film.start("s3_cooker", "Rice cooker watch", lambda t: (cook, 0.68, 158 - 0.3 * t, -16))
+cook = np.array([-0.01, 0.17, 0.13])
+film.start("s3_cooker", "Rice cooker watch", lambda t: (cook, 0.78, 158 - 0.3 * t, -16))
 film.speed = 1.5; film.caption = "pressing COOK"
 sk.press_switch("cooker"); film.caption = "cooking (red light)"; sim.sleep(1.0)
 cfg["watchers"]["cooker"].update(debounce_s=0.0, min_gap_s=0)

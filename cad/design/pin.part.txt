@@ -1,0 +1,15 @@
+partdown 2
+// Axle for one bearing. It lies in the half-round seats of the base, and the turret keeps it there.
+part "Bearing pin" {
+  made by print(walls: 4, infill: 100)
+  or made by saw, material "Birch dowel" (density: 0.00065 g/mm3)
+  material "PLA"
+  color "#f6f3ec"
+  param pin_d: length = 9.8 in 9.6..9.95 "Diameter"
+  param long: length = 10.6 in 10..11 "Length"
+  sketch pin_plan on yz(-long / 2) { pin = circle(d: pin_d) }
+  pin = extrude(pin_plan, long)
+  ends = chamfer(edges(pin.start + pin.end, pin.sides), 0.6)
+  frame middle = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame print_bed = place(pin.start, at: [0, 0, 0])
+}

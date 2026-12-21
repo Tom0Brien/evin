@@ -1,0 +1,54 @@
+partdown 2
+// Neck, drive side: bolts to the output horns of the shoulder and elbow servos.
+part "Neck, drive side" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param reach: length = 120 in 100..140 "Shoulder to elbow"
+  param hub_r: length = 15 in 13..16 "Hub radius"
+  param plate: length = 5 in 4..7 "Plate thickness"
+  param core_h: length = 11.5 in 10..14 "Half height of the core"
+  let mid = reach / 2
+
+  // Outer plate: a bone shape with a round hub on each servo horn
+  let bow = (mid * mid + core_h * core_h - hub_r * hub_r) / (2 * (hub_r - core_h))
+  let tx = hub_r * mid / (hub_r + bow)
+  let tz = hub_r * (core_h + bow) / (hub_r + bow)
+  sketch plate_plan on xz(s.horn_front) {
+    outline = path([tx, tz], arc([-hub_r, 0], center: [0, 0], way: ccw), arc([tx, -tz], center: [0, 0], way: ccw), arc([reach - tx, -tz], radius: bow, way: cw), arc([reach + hub_r, 0], center: [reach, 0], way: ccw), arc([reach - tx, tz], center: [reach, 0], way: ccw), arc([tx, tz], radius: bow, way: cw))
+  }
+  plate_body = extrude(plate_plan, plate)
+
+  // Core between the joints: stiff in twist, and clear of both servo housings
+  sketch core_plan on xz(-s.horn_rear) { outline = rect(reach - 39, 2 * core_h, center: [mid, 0], corner: 5) }
+  core = extrude(core_plan, s.horn_rear + s.horn_front + 1)
+
+  // Hollow, open to the cable side, so it prints without supports
+  sketch hollow_plan on xz(s.horn_front) { outline = rect(reach - 66, 2 * core_h - 7, center: [mid, 0], corner: 3) }
+  hollow = cut(hollow_plan, depth: s.horn_rear + s.horn_front + 1)
+
+  // Soft edge on the outside
+  soft_edge = chamfer(edges(plate_body.end, plate_body.sides), 1.4)
+
+  // Four M3 screws into each horn, and a window that shows its silver middle
+  let horn_holes = [[-4.95, -4.95], [4.95, -4.95], [-4.95, 4.95], [4.95, 4.95]]
+  let far_holes = [[reach - 4.95, -4.95], [reach + 4.95, -4.95], [reach - 4.95, 4.95], [reach + 4.95, 4.95]]
+  shoulder_screws = hole(plate_body.end, at: horn_holes, d: 3.3, counterbore_d: 6.2, counterbore_depth: 2)
+  elbow_screws = hole(plate_body.end, at: far_holes, d: 3.3, counterbore_d: 6.2, counterbore_depth: 2)
+  windows = hole(plate_body.end, at: [[0, 0], [reach, 0]], d: 7.4)
+
+  // M3 self-tapping screws hold the cable-side plate
+  frame rear_face = place(origin: [0, s.horn_rear, 0], z: [0, 1, 0], x: [1, 0, 0])
+  sketch pilot_plan on xz(-s.horn_rear + 14) { pilots = repeat(circle(d: 2.6), at: [[26, 6.4], [26, -6.4], [reach - 26, 6.4], [reach - 26, -6.4]]) }
+  pilots = cut(pilot_plan, depth: 15)
+
+  frame shoulder = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame elbow = place(origin: [reach, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame buttons = axis(windows, at: plate_body.end)
+  frame shoulder_heads = axis(shoulder_screws, at: plate_body.end)
+  frame elbow_heads = axis(elbow_screws, at: plate_body.end)
+  frame print_bed = place(plate_body.end, at: [mid, 0])
+}

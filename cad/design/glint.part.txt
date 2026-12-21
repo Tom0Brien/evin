@@ -1,0 +1,12 @@
+partdown 2
+// White glint that presses into the eye.
+part "Eye glint" {
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "resin"), material "Tough resin" (density: 0.00118 g/mm3)
+  material "PLA"
+  color "#ffffff"
+  sketch section on xz { half = path([0, 0], line([2.8, 0]), line([2.8, 3.8]), arc([0, 5.4], radius: 3.3, way: ccw)) }
+  dot = revolve(section, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(dot.bottom, at: [0, 0, 0])
+}

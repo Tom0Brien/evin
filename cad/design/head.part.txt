@@ -1,0 +1,128 @@
+partdown 2
+// Head: a soft square duckling head in two halves, split down the middle. The halves trap the
+// beak servo, the camera and the root of the orange upper bill. half 0 is the cable side, half 1 the drive side.
+part "Head" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param half: count = 0 in 0..1
+  param hinge_x: length = 35 in 34..40 "Wrist to beak hinge"
+  param hinge_z: length = -12 in -16..-10 "Height of the beak hinge"
+  param eye_z: length = 17 in 16..18 "Height of the eye"
+  param grip_z: length = -14 in -18..-12 "Underside of the upper beak"
+  param half_y: length = 31.5 in 30..34 "Half width of the head"
+  param cheek_t: length = 8 in 5..8.5 "Thickness of the drive cheek"
+  param bill_x: length = 69 in 67..71 "Back of the upper bill"
+  let bill_top = -4
+  param board_x: length = 51 in 50..56 "Back of the camera board"
+
+  // Soft square head with a flat face for the eye, and a housing for the beak servo below
+  skull = sculpt([
+    group([slab(rect(half_y * 2, 62, corner: 19), 57, on: yz, round: 10)], at: [47, 0, eye_z]),
+    slab(polygon([[20.5, -27], [49.5, -27], [50.5, 8], [20.5, 8]], corner: 4), 36.4, on: xz, round: 2.5, blend: 4)
+  ], blend: 4, detail: 0.6)
+
+  // Flat seat under the face, and a dovetail slot, for the upper bill
+  sketch chin_plan on xz(-40) { below = polygon([[49.8, grip_z], [130, grip_z], [130, -60], [49.8, -60]]) + polygon([[bill_x, bill_top], [130, bill_top], [130, -60], [bill_x, -60]]) }
+  chin = cut(chin_plan)
+  sketch tongue_plan on yz(bill_x + 1) { tongue = polygon([[-11.2, grip_z - 1], [11.2, grip_z - 1], [11.2, grip_z], [15.7, -9.5], [15.7, -1.3], [-15.7, -1.3], [-15.7, -9.5], [-11.2, grip_z]]) }
+  tongue_slot = cut(tongue_plan, depth: bill_x + 1 - 49.8)
+
+  // Wrist cheeks. The cable side is narrow, so that it clears the wrist servo's plugs.
+  sketch drive_plan on xz(s.horn_front) { cheek = polygon([[0, -15], [22.8, -13], [22.8, -9.2], [36, 0.5], [40, 0.5], [40, 34], [20, 30], [0, 15]], corner: [0, 0, 0, 0, 0, 0, 14, 0]) + circle(r: 15) }
+  drive_cheek = extrude(drive_plan, cheek_t)
+  sketch cable_cheek_plan on xz(-s.horn_rear - 5) { cheek = circle(r: 10.8) + polygon([[0, -8], [14, -8], [24, 0], [38, 6], [38, 24], [26, 24], [14, 10], [0, 8]], corner: [0, 6, 6, 0, 0, 6, 6, 0]) }
+  cable_cheek = extrude(cable_cheek_plan, 5)
+
+  // Room on both sides for the lower beak's arms, from closed to wide open
+  let arm_room = [[hinge_x, -44], [120, -44], [120, grip_z], [72, grip_z], [72, -8], [47, -5.5], [hinge_x, hinge_z + 12], [23, hinge_z + 3], [23, -44]]
+  sketch arm_plan on xz(60) { room = polygon(arm_room) + circle(r: 12, center: [hinge_x, hinge_z]) }
+  arm_room_drive = cut(arm_plan, depth: 60 - 18.35)
+  sketch arm_plan_two on xz(-17.35) { room = polygon(arm_room) + circle(r: 11.6, center: [hinge_x, hinge_z]) }
+  arm_room_cable = cut(arm_plan_two, depth: 45)
+
+  // Beak servo, standing up inside, with both horns showing
+  let g = 0.25
+  sketch servo_plan on xz(16.1) { servo = polygon([[hinge_x - 9.5, hinge_z - s.near - g], [hinge_x + 9.5, hinge_z - s.near - g], [hinge_x + s.half_w + g, hinge_z - 7.3], [hinge_x + s.half_w + g, hinge_z + s.far + g], [hinge_x - s.half_w - g, hinge_z + s.far + g], [hinge_x - s.half_w - g, hinge_z - 7.3]]) }
+  servo_pocket = cut(servo_plan, depth: 32.2)
+  sketch step_plan on xz(17.2) { step = rect(14.6, 27, center: [hinge_x, hinge_z + 21.9]) }
+  lid_step = cut(step_plan, depth: 2)
+  sketch horn_plan on xz { horns = circle(r: 10.9, center: [hinge_x, hinge_z]) }
+  horn_openings = cut(horn_plan)
+
+  // Space for the plugs, open at the back toward the wrist
+  sketch plug_plan on xz(-15) { plugs = rect(20.6, 14, center: [hinge_x, hinge_z + 18.3], corner: 2) }
+  plug_room = cut(plug_plan, depth: 12.8)
+  sketch riser_plan on xz(-15) { riser = rect(20.6, 14, center: [hinge_x, 16], corner: 2) }
+  plug_riser = cut(riser_plan, depth: 6.5)
+  sketch exit_plan on xz(-s.horn_rear - 5.1) { exit = rect(34, 12, center: [18, 6.5], corner: 2) }
+  cable_exit = cut(exit_plan, depth: 5.4)
+
+  // Camera: the 32 x 32 board slides into grooves in both halves, its socket at the top.
+  // rough: the lens length and the socket place are from a reference board; measure yours first
+  sketch board_plan on yz(board_x + 1.9) { board = rect(32.5, 32.5, center: [0, eye_z]) }
+  board_slot = cut(board_plan, depth: 1.9)
+  sketch parts_plan on yz(board_x + 15.4) { parts = rect(25, 25, center: [0, eye_z], corner: 1) }
+  parts_room = cut(parts_plan, depth: 15.5)
+  sketch back_plan on yz(board_x + 0.1) { back = rect(27, 25, center: [0, eye_z + 1]) + rect(27, 6.6, center: [0, eye_z + 11.7]) }
+  back_room = cut(back_plan, depth: 2)
+  sketch socket_plan on yz(board_x + 0.1) { socket = rect(27, 7.5, center: [0, eye_z + 12.3], corner: 1) }
+  socket_room = cut(socket_plan, depth: 14)
+  sketch lead_plan on xz(-9) { lead = polygon([[board_x - 16, 24], [board_x - 6, eye_z + 14.5], [board_x - 1.5, eye_z + 14.5], [board_x - 1.5, 22], [hinge_x + 10, 14], [hinge_x - 4, 14]]) }
+  camera_lead = cut(lead_plan, depth: 10.5)
+  // Collar for the ring round the eye, which also pulls the two halves together
+  sketch collar_plan on yz(79.6) { collar = circle(d: 23, center: [0, eye_z]) }
+  collar = extrude(collar_plan, 6, down: true)
+  sketch lens_plan on yz(130) { lens = circle(d: 17, center: [0, eye_z]) }
+  lens_bore = cut(lens_plan, depth: 130 - board_x - 1)
+  // Three M3 screws join the halves
+  let joints = [[28, 30], [47, 39]]
+  sketch pilot_plan on xz { pilots = repeat(circle(d: 2.6), at: joints) }
+  screw_pilots = cut(pilot_plan, depth: 11)
+  sketch shank_plan on xz(45) { shanks = repeat(circle(d: 3.3), at: joints) }
+  screw_shanks = cut(shank_plan, depth: 45.1)
+  sketch screw_head_plan on xz(45) { heads = repeat(circle(d: 6.4), at: joints) }
+  screw_heads = cut(screw_head_plan, depth: 45 - 6)
+
+  // A longer M3 screw, 40 mm, also passes through the root of the bill
+  let root_screw = [60, -3.9]
+  sketch long_plan on xz(45) { long = circle(d: 3.3, center: root_screw) }
+  long_shank = cut(long_plan, depth: 45.1)
+  sketch long_head_plan on xz(45) { head = circle(d: 6.4, center: root_screw) }
+  long_head = cut(long_head_plan, depth: 45 - 20)
+  sketch long_pilot_plan on xz { pilot = circle(d: 2.6, center: root_screw) }
+  long_pilot = cut(long_pilot_plan, depth: 23)
+
+  // Horn screws and windows at the wrist
+  let four = grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9])
+  sketch wrist_screw_plan on xz { screws = repeat(circle(d: 3.3), at: four) + circle(d: 7.4) }
+  wrist_screws = cut(wrist_screw_plan)
+  sketch wrist_head_plan on xz(30) { heads = repeat(circle(d: 6.2), at: four) }
+  wrist_heads = cut(wrist_head_plan, depth: 30 - s.horn_front - 3)
+  sketch wrist_head_two on xz(-s.horn_rear - 3) { heads = repeat(circle(d: 6.2), at: four) }
+  wrist_heads_two = cut(wrist_head_two, depth: 10)
+
+  // Shallow seats for the orange cheeks
+  frame cheek_drive = place(origin: [60, -half_y, 6], z: [0, -1, 0], x: [0, 0, 1])
+  frame cheek_cable = place(origin: [60, half_y, 6], z: [0, 1, 0], x: [0, 0, 1])
+  // The seats start just outside the face, so that they cut it cleanly
+  sketch cheek_plan on cheek_drive { seat = circle(d: 12.3) }
+  cheek_seat = cut(cheek_plan, from: -1, depth: 3)
+  sketch cheek_plan_two on cheek_cable { seat = circle(d: 12.3) }
+  cheek_seat_two = cut(cheek_plan_two, from: -1, depth: 3)
+
+  // Split down the middle: screw heads in the drive half, pilot holes in the cable half
+  half_cut = split(by: xz, half: half)
+
+  frame wrist = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame hinge = place(origin: [hinge_x, 0, hinge_z], z: [0, -1, 0], x: [1, 0, 0])
+  frame servo_seat = place(origin: [hinge_x, 0, hinge_z], z: [0, -1, 0], x: [0, 0, -1])
+  frame camera = place(origin: [board_x + 0.15, 0, eye_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame eye = place(origin: [75.5, 0, eye_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame bill = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame button = place(origin: [0, -s.horn_front - cheek_t, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(origin: [40, 0, 0], z: [0, [-1, 1][half], 0], x: [1, 0, 0])
+}

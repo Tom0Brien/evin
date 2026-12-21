@@ -1,4 +1,4 @@
-"""Gymnasium environment: press the rice cooker's COOK lever with head-camera feedback (Evin v3).
+"""Gymnasium environment: press the rice cooker's COOK lever with head-camera feedback (Evin mk2).
 
 The analytic press (evin/skills.py press_switch: tag -> taught offset -> straight press) works out
 of the box; this env is the "trainable" upgrade: a policy that closes the loop every 0.1 s.
@@ -6,7 +6,7 @@ of the box; this env is the "trainable" upgrade: a policy that closes the loop e
 Observation (14 floats), all things the real robot measures:
   joint angles q0..q3 (4) + last action (3) + cooker ArUco tag in the head image (7):
   [visible, cx, cy, side, corner0 dx, dy, tilt], normalised to about [-1, 1].
-Action: TCP velocity in [-1, 1]^3 x 6 mm per 0.1 s step (head pitch fixed at the press pitch,
+Action: velocity of the upper bill's tip in [-1, 1]^3 x 6 mm per 0.1 s step (head pitch fixed at the press pitch,
   IK does the rest - same as the real robot's move_line).
 Reward: shaped distance to the lever's free end, + lever press progress, +10 when it latches ON.
 Domain randomisation: cooker position (+-2 cm) and yaw (+-8 deg), servo stiffness, start pose.
@@ -28,7 +28,6 @@ import build_scene as S                   # noqa: E402
 
 SW = DEFAULTS["switches"]["cooker"]
 PITCH = np.radians(SW["pitch_deg"])
-OBSERVE = np.radians(SW["observe_pose_deg"][:4])
 TAG_HALF = 0.015
 
 class RiceCookerEnv(gym.Env):
@@ -42,6 +41,9 @@ class RiceCookerEnv(gym.Env):
         self.Kmat, _ = self.sim.intrinsics()
         self.kp0 = self.sim.m.actuator_gainprm[:4, 0].copy()
         self._seed = seed
+        # episodes start hovering in front of where the lever normally is (the real arm goes there after seeing the tag)
+        mujoco.mj_forward(self.sim.m, self.sim.d)
+        g = self._goal(); self.start = g * [1, 1, 0] * (1 - 0.03 / np.hypot(g[0], g[1])) + [0, 0, g[2] + 0.06]
 
     # ---------------------------------------------------------------- observation
     def _tag_features(self):
@@ -81,23 +83,23 @@ class RiceCookerEnv(gym.Env):
         sim.on = False; sim._lights(); sim.d.qpos[sim.lever_adr] = S.LEVER_UP
         kp = self.kp0 * rng.uniform(0.75, 1.25)
         m.actuator_gainprm[:4, 0] = kp; m.actuator_biasprm[:4, 1] = -kp
-        q = sim.commanded(); q[:4] = OBSERVE + rng.normal(0, 0.03, 4); q[4] = K.G["GRIP_CLOSED_RAD"]
+        q = sim.commanded(); q[:4] = K.ik(self.start + rng.uniform(-0.01, 0.01, 3), PITCH, tool=K.PRESS); q[4] = K.G["GRIP_OPEN_RAD"]      # bill open: the rigid upper bill presses
         sim.d.qpos[sim.qadr] = q; sim._send(q)
         mujoco.mj_forward(m, sim.d)
-        self.p = K.tcp(q)                       # commanded TCP target
+        self.p = K.tcp(q, K.PRESS)              # commanded target for the upper bill's tip
         self.last_a = np.zeros(3); self.t = 0
         self.prev_dist = self._dist()
         return self._obs(), {}
 
     def _dist(self):
-        return float(np.linalg.norm(self.sim.tcp() - self._goal()))
+        return float(np.linalg.norm(self.sim.tcp(K.PRESS) - self._goal()))
 
     def step(self, a):
         sim = self.sim
         a = np.clip(np.asarray(a, float), -1, 1)
         p = self.p + 0.006 * a
         try:
-            q = sim.commanded(); q[:4] = K.ik(p, PITCH); sim._send(q); self.p = p
+            q = sim.commanded(); q[:4] = K.ik(p, PITCH, tool=K.PRESS); sim._send(q); self.p = p
         except ValueError:
             pass                                  # unreachable: stay put (small penalty below)
         was_on = sim.on

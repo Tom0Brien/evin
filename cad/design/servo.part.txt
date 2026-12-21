@@ -1,0 +1,61 @@
+partdown 2
+// The bought STS3215, drawn from its published CAD model. The output axis is Y, the case points to -X.
+part "STS3215 bus servo" {
+  material "PA12"
+  mass 55 g
+  bought
+  color "#33353a"
+  designation "Feetech STS3215, 12 V 30 kg.cm"
+
+  param near: length = 10.2 "Axis to the near end"
+  param far: length = 35.2 "Axis to the far end"
+  param half_w: length = 12.4 "Half width"
+  param front_lid: length = 15.9 "Front lid"
+  param rear_lid: length = 15.9 "Rear lid"
+  param horn_front: length = 18.7 "Front horn face"
+  param horn_rear: length = 17.7 "Rear horn face"
+  param horn_r: length = 10 "Horn radius"
+  param plug_x: length = 14.05 "Axis to the plugs"
+
+  // Case with the two cut corners at the output end
+  sketch case_plan on xz(-14.4) {
+    outline = polygon([[-far, -half_w], [near - 3, -half_w], [near, -half_w + 3], [near, half_w - 3], [near - 3, half_w], [-far, half_w]])
+  }
+  case = extrude(case_plan, 28.8)
+  // Front lid, with its raised middle
+  sketch front_plan on xz(14.4) { lid = rect(29.1, 24.6, center: [-20.25, 0]) }
+  front_cover = extrude(front_plan, 1.5)
+  sketch front_rib_plan on xz(15.9) { rib = rect(25.6, 14, center: [-21.7, 0]) }
+  front_rib = extrude(front_rib_plan, 1.1)
+  // Rear lid, with its raised block
+  sketch rear_plan on xz(-15.9) { lid = rect(29.6, 24.6, center: [-20.1, 0]) }
+  rear_cover = extrude(rear_plan, 1.5)
+  sketch rear_rib_plan on xz(-17.7) { rib = rect(10, 18.4, center: [-24.9, 0]) }
+  rear_rib = extrude(rear_rib_plan, 1.8)
+
+  // Output horn and the free horn on the back, both 20 mm
+  sketch stem_plan on xz(14.4) { stem = circle(r: 4.5) }
+  stem = extrude(stem_plan, 1.8)
+  sketch horn_plan on xz(16.2) { disc = circle(r: horn_r) - repeat(circle(d: 2.5), at: grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9])) }
+  horn = extrude(horn_plan, 2.5)
+  sketch horn_screw_plan on xz(18.7) { head = circle(r: 3) }
+  horn_screw = extrude(horn_screw_plan, 1.5)
+  sketch idler_stem_plan on xz(-15.6) { stem = circle(r: 3) }
+  idler_stem = extrude(idler_stem_plan, 1.2)
+  sketch idler_plan on xz(-17.7) { disc = circle(r: horn_r) - repeat(circle(d: 2.5), at: grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9])) }
+  idler = extrude(idler_plan, 2.1)
+
+  // The two 3-pin cable plugs, as they stand when plugged in
+  sketch plug_plan on xz(-25.5) {
+    one = rect(5.2, 8.1, center: [-plug_x, 5.25])
+    two = rect(5.2, 8.1, center: [-plug_x, -5.25])
+  }
+  plugs = extrude(plug_plan, 11.1)
+  color horn.end + horn.sides "#c9cdd3"
+  color idler.start + idler.sides + idler.end "#c9cdd3"
+  color horn_screw.end + horn_screw.sides "#e4e6ea"
+  color plugs.start + plugs.sides "#e9e6dc"
+
+  // Same directions as the links: Z along the turning axis, toward the output horn
+  frame seat = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+}

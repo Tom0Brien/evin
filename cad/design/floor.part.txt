@@ -1,0 +1,30 @@
+partdown 2
+// Floor plate: closes the base, holds the steel in, and carries the adapter board in the tail.
+part "Floor plate" {
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#ff8a2e"
+  param rim_r: length = 95 in 90..105 "Radius"
+  param tail_x: length = 104 in 100..118 "Length of the tail from the middle"
+  param thick: length = 2.4 in 2..3 "Thickness"
+
+  sketch floor_plan on xy(2.5) { floor = circle(r: rim_r) + polygon([[-tail_x, -29], [-25, -20], [-25, 20], [-tail_x, 29]]) }
+  floor = extrude(floor_plan, thick, down: true)
+  under_edge = chamfer(edges(floor.bottom, floor.sides), 0.8)
+  // Screws: six M3, with their heads sunk in
+  floor_screws = hole(floor.bottom, at: ring(center: [0, 0], d: 144, count: 6, start: 30 deg), d: 3.3, countersink_d: 6)
+  // Pegs under the adapter board, on its own 28 x 37 mm hole pattern, for M2.5 screws
+  let board_holes = [[-65.8, 18.5], [-65.8, -18.5], [-93.8, 18.5], [-93.8, -18.5]]
+  sketch peg_plan on floor.top { pegs = repeat(circle(d: 5.4), at: board_holes) }
+  pegs = extrude(peg_plan, 3)
+  peg_holes = hole(pegs.end, at: board_holes, d: 2.1, depth: 4.6)
+  // Shallow seats for eight stick-on rubber feet
+  foot_seats = hole(floor.bottom, at: ring(center: [0, 0], d: 172, count: 8, start: 22.5 deg), d: 11.6, depth: 0.6)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame feet = axis(foot_seats, at: foot_seats.floor)
+  frame screw_heads = axis(floor_screws, at: floor.bottom)
+  frame board = place(origin: [-79.8, 0, 5.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(floor.bottom, at: [0, 0])
+}

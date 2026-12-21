@@ -1,0 +1,14 @@
+partdown 2
+// rough: one bay's share of steel washers, nuts or shot. Glue it in, or bag it, so that it can't rattle.
+part "Steel ballast" {
+  material "Steel shot, packed" (density: 0.0046 g/mm3)
+  mass 120 g
+  bought
+  designation "Steel washers, nuts or shot, 120 g for each of 5 bays"
+  color "#8d929a"
+  sketch section on xz { half = polygon([[51, 0.1], [89, 0.1], [89, 1.2], [57.6, 18.6], [51, 18.6]]) }
+  sketch sector on xy { wedge = polygon([[0, 0], [100, -47], [120, 0], [100, 47]]) }
+  steel = revolve(section, axis: y)
+  one_bay = cut(sector, outside: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

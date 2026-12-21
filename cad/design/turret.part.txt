@@ -1,0 +1,63 @@
+partdown 2
+// Turret: turns on the base, and holds the shoulder servo upright. The servo drops in from the top.
+part "Turret" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param axis_z: length = 44.5 in 44..60 "Shoulder height above the base"
+  param disc_r: length = 45 in 42..46 "Disc radius"
+  param disc_t: length = 7 in 6..9 "Disc thickness"
+  param end_r: length = 16.6 in 16.4..18 "Radius of the round top"
+  param gap: length = 0.25 in 0.15..0.4 "Gap around the servo"
+  let floor_z = axis_z - s.far - gap
+
+  sketch disc_plan on xy { outline = circle(r: disc_r) }
+  disc = extrude(disc_plan, disc_t)
+
+  // Housing around the servo, with a round top like the other joints
+  sketch house_plan on xz(-17.3) {
+    outline = path([-end_r, 3], line([end_r, 3]), line([end_r, axis_z]), arc([-end_r, axis_z], center: [0, axis_z], way: ccw))
+  }
+  house = extrude(house_plan, 35.6)
+
+  // Hood for the cable plugs, open at the top toward the neck
+  sketch hood_plan on xy(3) { hood = polygon([[-11.8, 10], [11.8, 10], [11.8, 29.5], [-11.8, 29.5]], corner: [0, 0, 5, 5]) }
+  hood = extrude(hood_plan, axis_z - 11.6 - 3)
+
+  // Broad soft foot, so that the arm's pull spreads into the disc
+  foot_round = fillet(edges(disc.top, house + hood, concave), 5)
+  rim_round = fillet(edges(disc.top, disc.sides), 3)
+
+  // Servo pocket, open at the top, with a step for the raised middle of the front lid
+  sketch pocket_plan on xy(axis_z + 20) {
+    pocket = rect(2 * (s.half_w + gap), 32.2)
+    step = rect(14.6, 4, center: [0, -15.2])
+    plugs = rect(20.4, 13, center: [0, 21.4], corner: 3)
+  }
+  pocket = cut(pocket_plan, depth: axis_z + 20 - floor_z)
+
+  // Slots that let both horns drop in with the servo
+  sketch horn_plan on xz { horns = slot(from: [0, axis_z], to: [0, axis_z + 40], width: 21.8) }
+  horn_slots = cut(horn_plan)
+
+  // Cables come up through here from the base
+  sketch cable_plan on xy { cable = rect(17, 9, center: [0, 22.8], corner: 3) }
+  cable_way = cut(cable_plan)
+
+  // Four M3 screws down into the base servo's horn, and room for its middle screw
+  sketch head_plan on xy(12) { heads = repeat(circle(d: 6.4), at: grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9])) }
+  screw_heads = cut(head_plan, depth: 8.8)
+  horn_screws = hole(disc.bottom, at: grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9]), d: 3.3)
+  middle = hole(disc.bottom, at: [0, 0], d: 7.4)
+
+  // M2 screws into the servo's own holes, front and back
+  servo_screws = hole(house.front, at: [[10.25, axis_z - 29], [-10.25, axis_z - 29]], d: 2.3, countersink_d: 4.2, depth: 4)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame shoulder = place(origin: [0, 0, axis_z], z: [0, -1, 0], x: [1, 0, 0])
+  frame servo_seat = place(origin: [0, 0, axis_z], z: [0, -1, 0], x: [0, 0, 1])
+  frame print_bed = place(disc.bottom, at: [0, 0])
+}

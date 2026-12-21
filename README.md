@@ -2,18 +2,17 @@
 
 # Evin – a cute, general-purpose desk arm (that also keeps your rice cooker on)
 
-Evin is a 4-DOF + gripper desk robot arm built from **5 × Feetech STS3215 12 V bus servos**, 3D-printed
-rounded "box" links with white side plates, and a rounded pebble head with one round **camera eye**
-and a coral **duck bill** that is the gripper. It stands on a 200 mm ballasted foot so it doesn't tip
-over on a desk. A Raspberry Pi runs everything: vision, skills, watchers and a secure web app with
-a live **MuJoCo 3D twin** running in your browser.
+Evin is a desk robot arm with four joints and a gripper, built from **5 × Feetech STS3215 12 V bus servos** and 3D-printed
+parts in white and orange. Its head is a soft square with one big round **camera eye**, and its orange **duck bill** is the
+gripper. It stands on a 190 mm weighted base, so it doesn't tip over on a desk. A Raspberry Pi runs everything: vision,
+skills, watchers and a secure web app with a live **MuJoCo 3D twin** running in your browser.
+
+![Evin mk2](docs/evin.jpg)
 
 [![Watch Evin in simulation: hello, tidy up, rice cooker watch](docs/evin_demo_thumb.jpg)](docs/evin_demo.mp4)
 
-▶ **[Demo video](docs/evin_demo.mp4)** (44 s, simulation, real skill code): wave, tidy up three blocks
-using the camera, press COOK, then recover from a false WARM. (Recorded before the foot was added.)
-
-![Evin's head](docs/head_hero.jpg)
+▶ **[Demo video](docs/evin_demo.mp4)** (simulation, real skill code): wave, tidy up three blocks using the camera,
+press COOK, then recover from a false WARM.
 
 What it does out of the box:
 
@@ -27,23 +26,39 @@ What it does out of the box:
 * **Web app** – camera, mood, skills, jog, watchers, event log, STOP; and `/twin`, an in-browser
   MuJoCo simulation of the same robot to try things, mirror the real arm, or send a pose to it.
 
-Everything is tested in simulation; the hardware driver is written to the STS3215 protocol but has not
-been run on a physical arm yet – build carefully and use the fit test first.
+> **Status: designed and simulated, not yet built.** No part of mk2 has been printed, and the servo driver has not run on a
+> physical arm. Print the fit test first, measure your own servo, camera and adapter board, and have someone who builds
+> robots look the design over before you rely on it.
+
+## What changed in mk2
+
+The first Evin guessed several servo dimensions. Checked against the published STS3215 model used by the open
+[SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100), the output shaft sits 10.2 mm from the end of the case (not 11.5), the
+horns are 20 mm (not 22), the cables plug into the back face near the shaft (not the far end), and there is a second free
+horn on the back. **Don't print the old mk1 files**; they are only in the git history (up to `6f36bcc`).
+
+mk2 is drawn from scratch around the real servo: each link bolts straight to both horns of a servo, so there are no more
+bearing lids or cable drums, and fewer parts. The link lengths are the same, so the control code carried over.
 
 ## Repository
 
 ```
-cad/arm_cad.py          parametric CAD (manifold3d) -> stl/*.stl         python cad/arm_cad.py
+cad/design/             the CAD design (one text file per part), see cad/README.md
+cad/assembly.json       where every part sits, its colour and weight
+cad/ref/                bought parts, for the simulation and the clash check
 cad/verify.py           printability + assembly + joint-sweep check -> docs/cad_verification.md
 cad/pi_case.py          Pi 4/5 case with E-STOP + power switch -> stl/pi_case_*.stl, docs/evin_logo.svg
-stl/                    printable parts (see print list)
-sim/build_urdf.py       URDF + meshes + code/evin/geometry.json from the CAD
+stl/                    printable parts, each lying the way it prints (see print list)
+stl/plates/             the same parts laid out as 3MF plates, one colour each, for a 256 mm bed
+sim/build_urdf.py       URDF + meshes + code/evin/geometry.json from stl/ and cad/assembly.json
 sim/build_scene.py      MuJoCo scene: desk, cubes, tray, rice cooker with a latching COOK lever
 sim/sim_robot.py        MuJoCo back-end with the same interface as the real robot
 sim/test_skills.py      end-to-end tests: tidy up, press switch, watcher recovery
+sim/test_grasp.py       how much aiming error the grip forgives
+sim/stability.py        does it tip? the arm standing loose on a desk, with and without its steel
 sim/ricecooker_env.py   Gymnasium env for a learned, vision-feedback press   (+ train_ppo.py)
 sim/make_sim_dataset.py rendered ON/OFF/UNKNOWN images to test the classifier pipeline
-sim/make_video.py       renders the demo video (sim/out/evin_demo.mp4)
+sim/make_video.py       renders the demo video;  sim/make_pictures.py  the pictures in this file
 docs/                   demo video, renders and screenshots
 code/evin/              robot code: sts.py (bus driver), robot.py, kinematics.py, vision.py,
                         skills.py, watcher.py, face.py, camera.py, config.py
@@ -53,130 +68,118 @@ code/scripts/           setup_servos, calibrate, teach, collect_data, train_clas
 code/aruco_tags_30mm.pdf  print at 100 %: tag 0 = cooker, tag 1 = tray
 ```
 
-## Parts (≈ A$185–205 today, most of it the servos)
+## Parts (prices are rough, and most of it is the servos)
 
 | Part | Qty | Approx. A$ | Notes |
 |---|---|---|---|
-| Feetech **STS3215 12 V** 30 kg·cm bus servo (C001/C018) | 5 | 120–140 | AliExpress / Waveshare (US$17–22 each). Multi-packs sold for SO-ARM100 are cheapest. |
-| Waveshare **Bus Servo Adapter (A)** | 1 | 8 | USB-C to the Pi, 12 V in. Core Electronics / Little Bird stock it. |
+| Feetech **STS3215 12 V** 30 kg·cm bus servo (C001/C018) | 5 | 120–140 | A 6-pack leaves one spare. |
+| Waveshare **Bus Servo Adapter (A)** | 1 | 8 | USB-C to the Pi, 12 V in. Sits in Evin's tail. |
 | 12 V ≥ 5 A DC adapter, 5.5×2.1 mm | 1 | 12–15 | Each servo stalls at 2.7 A; they rarely all stall at once. |
-| 32×32 mm USB camera board (28 mm hole spacing, ~70–80° FOV) | 1 | 8–12 | Any UVC camera that fits the head works. |
-| 6800ZZ bearing 10×19×5 | 3 | 5 (10-pack) | Idle side of shoulder, elbow, wrist. |
-| Screw kit M2 / M2.5 self-tapping / M3, 4 × M4×12 + nuts, 4 × M2.5×5 brass standoffs | 1 | 8 | |
-| ~600 g of steel for the foot: M10/M12 steel washers or steel shot | – | 8–12 | Bunnings. Glued into the six pockets under the foot. |
-| 6 self-adhesive rubber bumpers, ~11 mm | 1 pack | 4 | Under the foot's ribs. |
-| 2.5 mm zip ties | 1 pack | 3 | Cable run along the side plates. |
-| Thin USB cable for the camera, 1–1.5 m | 1 | 5 | Thin and flexible: it runs over the joints with the bus cable. |
-| PLA: ~0.45 kg cream, ~0.3 kg white, a little dark grey and coral | – | 20 | The foot alone is ~75 g. |
-| Raspberry Pi (any 4/5; you have one) | 1 | – | |
-
-The earlier A$150 target is reachable if you already have PLA and screws and catch a servo deal;
-servo prices move a lot, so check before ordering.
+| 32×32 mm USB camera board, 4-pin 2.0 mm socket, ~70–80° FOV | 1 | 8–12 | Up to ~28 mm from the front of the board to the tip of the lens. |
+| 6800ZZ bearing 10×19×5 | 4 | 5 (10-pack) | Rollers under the turning disc. |
+| ~600 g of steel: washers, nuts or shot | – | 8–12 | 120 g for each of the five bays under the base. Not optional, see below. |
+| Stick-on rubber pads, 11 mm | 8 | 4 | Under the floor plate. |
+| M3 screws: 36 × M3×5 (into the horns), 2 × M3×16 and 1 × M3×40 (head), 4 × M3×16 and 6 × M3×10 countersunk (neck, floor plate) | – | 6 | M3×6 can touch the servo case behind the horn. Check yours. |
+| M2×6 self-tapping, 18; M2.5×5 self-tapping, 4 | – | 3 | Servo cases; adapter board. |
+| 2.5 mm zip ties | 1 pack | 3 | |
+| Camera USB cable, 4-pin 2.0 mm, 1.5 m | 1 | 5 | Thin and flexible: it runs over the joints with the bus cable. |
+| PLA: ~480 g white, ~105 g orange, ~10 g black, plus supports | – | 20 | Or everything in one colour. |
+| Raspberry Pi (any 4/5) | 1 | – | In its own case, below. |
 
 ## The head and gripper
 
-One rounded "pebble" (cream) closed on one side by a white plate that is also the wrist's bearing cheek.
-The camera lens looks out of a dark round eye patch (the camera board mounts behind it). The gripper
-servo stands upright inside the head; its horn drives the coral lower bill, which wraps under the chin
-and closes up against the fixed upper bill. The hinge is level with the upper bill, so the lower bill
-swings away squarely and blocks are held just in front of the face. Both bills have a 90° groove so a
-block turned 45° seats its corner instead of skating off. See `docs/head_gripper_views.jpg`.
+![Head views](docs/head_views.jpg)
 
-How it handles things:
+The head is two halves, split down the middle. They trap the camera board, the bill's servo and the root of the upper bill,
+and three M3 screws and the black eye ring hold them together. The upper bill is fixed; the lower bill turns on both horns
+of its servo. Both have a groove, so a block turned 45° seats its corner instead of skating off.
 
-* **Picking:** beak pointing straight down, block centre 16 mm under the upper bill; the lower bill
-  closes slowly (~0.6 s) and pushes the block up against it.
-* **Placing:** set the block down, open, then slide the bill sideways off it before lifting (a block can
-  stay wedged in the groove otherwise). Blocks go side by side across the tray (`slot_m`, 32 mm apart) so
-  the beak never lands on the last one - use a tray at least ~110 mm wide.
-* **Pressing switches:** beak open, head pitched 45° down (steeper automatically if the switch is too
-  close for that), pressing with the tip of the rigid upper bill (the lower bill is only held by the
-  gripper servo, so it would give way). The tip is its own IK point (`PRESS` in `geometry.json`). Put the
-  cooker so its switch is roughly 140–200 mm from the base axis.
+* **Picking:** face pointing straight down, block centre 18 mm under the upper bill. The lower bill closes slowly (~0.6 s)
+  and pushes the block up against it. Straight down, it reaches blocks 110–190 mm from the middle of the base, and out to
+  about 235 mm with the head tipped.
+* **Placing:** set the block down, open, then slide the bill sideways off it before lifting. Blocks go side by side across
+  the tray (`slot_m`, 32 mm apart) so the bill never lands on the last one: use a tray at least ~110 mm wide.
+* **Pressing switches:** bill open, face 30° below level, pressing with the tip of the rigid upper bill (`PRESS` in
+  `geometry.json`). The head is tall, so put the switch **210–260 mm** from the middle of the base: any closer and the
+  head bumps the thing the switch is on.
 * **Seeing:** the camera sees the side of a block as well as its top, which drags the centre towards the
-  camera; the vision code corrects for it (under 1 mm in simulation). Blobs touching the bottom edge of
-  the picture are ignored.
+  camera; the vision code corrects for it. Blobs touching the bottom edge of the picture are ignored.
 
-In simulation, grasps hold 14 of 18 times with ±4 mm position error; the misses are all a block turned
-45° *and* misjudged by 4 mm. Stick rubber (bike inner tube) on both bills for real-world grip.
+In simulation the grip held 71 of 81 picks with up to 4 mm of aiming error, on blocks lying straight, at 20° and at 45°
+(`sim/test_grasp.py`). Stick rubber (bike inner tube) on both bills for real-world grip.
 
-## On the desk: the foot
+The bill can't twist, so it can't line itself up with a block. A sixth servo as a wrist roll would add that.
 
-The robot weighs ~0.6 kg and reaches out ~230 mm, so a bare 120 mm base is far too small: in simulation
-(base sitting loose on the desk) it tipped over during an ordinary tidy-up. Evin therefore stands on
-a **200 mm foot with ~600 g of steel** set into six pockets underneath, on six rubber bumpers.
+**Strength.** With a servo pushing as hard as it can, the weakest part is the lower bill, with an estimated safety factor of
+2.3; the head is at 3.2, the neck plate at 4.2 and the upper bill at 9.8. These are computed for typical PLA prints and one
+steady load, and don't cover knocks, screws, heat or wear. The gripper is limited to 35 % torque in `config.py` as well.
 
-| Base | Tidy up | Arm flat out, power lost | Fast ±115° swing at 180°/s |
-|---|---|---|---|
-| 120 mm base alone | falls over | tips 38° | falls over |
-| 200 mm foot, no steel | falls over | tips 44° | falls over |
-| **200 mm foot + 600 g steel** | rocks 3.6°, stays put | 0.3° | rocks 7°, slides ~5 cm |
+## On the desk: why it needs the steel
 
-Statically, with the steel, the centre of mass stays at least 24 mm inside the bumpers in every pose
-(arm stretched flat, any base angle, or carrying 100 g at full reach), 24–43 mm while working. Normal moves are limited to 90°/s, but a
-hard spin can still slide it on a smooth desk: for a permanent spot, use the three countersunk holes in
-the foot (No. 8 wood screws) or a non-slip mat. The base bolts to the foot with 4 × M4 (nuts sit in
-pockets underneath); the bus adapter sits on brass standoffs behind it. Blocks need to be at least
-~110 mm from the base centre (the foot is in the way closer in); the beak can pick straight down out to
-~175 mm.
+`python sim/stability.py` stands Evin loose on a desk (friction 0.6):
+
+| | no steel (0.9 kg) | with 600 g of steel (1.5 kg) |
+|---|---|---|
+| Lunge out and back, 0.7 s each way | falls over | tilts 0.9° |
+| Spin 230° at 180°/s, arm stretched out | falls over | stays put |
+| Power lost with the arm out flat | falls over | stays put |
+| Hold 100 g with the arm out flat | falls over | stays up, but only just |
+| Hold 200 g with the arm out flat | falls over | **falls over** |
+
+With the steel, the centre of mass stays at least 18 mm inside the pads in every pose with an empty bill, but only 3 mm
+with 100 g at full stretch. So treat **100 g as the most it should carry**, and less at full reach. Glue the steel in, or bag
+it, so it can't shift or rattle.
 
 ## Cables
 
-![Cable routing](docs/cable_routing.jpg)
+![Inside Evin](docs/inside.jpg)
 
-The servo bus (daisy-chained 3-pin cable) and the camera USB cable run together up the **cable side**
-(-y, the white side plates), never through a joint's middle:
+The adapter board sits in the tail. The bus cable and the camera's USB cable run together up the **cable side** (+y, the side
+without the orange buttons):
 
-* **Base:** the bus adapter sits on the foot right behind the base; its cable goes in through the hole at
-  the back. Inside the base, leave a ~100 mm loop coiled loosely around the base servo (clock-spring
-  style) for the ±150° yaw; it then goes up through the turntable's slot.
-* **Every pitch joint (shoulder, elbow, wrist):** the cable leaves the servo through a window in its lid,
-  goes once round a **post** on the near link, then to a **cable drum** screwed onto the next link's side
-  plate exactly on the joint axis. Because the drum is on the axis, the joint turning only winds the cable
-  a little further round the drum (r × angle, ~35 mm over the elbow's full 230°): leave that much slack
-  between post and drum, and nothing ever gets stretched or pinched.
-* **Along each link:** the cable lies in a groove in the side plate, held by zip ties through the paired
-  slots, to the next servo's window.
-* **Head:** from the wrist drum along the head plate's groove into the head, to the gripper servo and the
-  camera board.
+* **Base:** from the tail, through the slot under the turning servo, and up the riser. Leave a ~100 mm loop lying loosely in
+  the cup around the servo for the ±150° turn. It comes up through the turning disc into the hood behind the shoulder servo.
+* **Joints:** the plugs sit 14 mm from each axis, so a joint only swings them a little. Pass the cable over the hub with a
+  small slack loop, move the joint through its whole range by hand, and check nothing pulls before you close it up.
+* **Neck:** along the channel in the cable-side plate, held by two zip ties.
+* **Forearm:** both servos are in it, and the cable between them runs inside under the ridged cover.
+* **Head:** in through the opening behind the cheek, to the bill's servo and the camera's socket.
 
-The STS3215s come with short cables; the runs between servos here are ~180–220 mm, so you may need
-longer 3-pin cables. Thin, flexible cable matters more than anything else.
+The servos come with short cables; you may need a few 180–220 mm ones.
 
-## Manufacturability check
+## Print list (`stl/`)
 
-`python cad/verify.py` checks every part and the whole assembly (results in
-[`docs/cad_verification.md`](docs/cad_verification.md)):
+| Colour | Parts |
+|---|---|
+| White | `base`, `turret`, `neck_drive`, `neck_cable`, `forearm`, `forearm_cover`, `head_drive`, `head_cable`, `pin` ×4, `eye_glint` |
+| Orange | `floor`, `upper_bill`, `lower_bill`, `button` ×3, `cheek` ×2 |
+| Black | `eye` |
 
-* every part is watertight, one piece, fits a 220 × 220 mm bed and sits flat on it;
-* walls: under 2 % of any part's area is thinner than 1.2 mm (the drum flange and small chamfers);
-* supports: only `upper_arm`, `forearm`, `turntable`, `head` (~11 cm² each) and a little of `base`/`jaw`;
-  use tree supports touching the build plate. Everything else prints without;
-* assembled with the servos and horns modelled, no two parts overlap; every joint is swept through its
-  range against the real meshes. That found real problems which are now fixed: the jaw's arm filled its
-  own horn recess, a head screw boss floated free, and the joint limits allowed the links to crash into
-  each other. Limits are now shoulder −15…165°, elbow −115…115°, wrist −95…90°, and the survey,
-  cooker-watching and home poses were moved inside them.
+Print **`fit_test.stl` first**. It has the servo pocket, the horn's screw pattern, the bearing slot with its pin seat, and
+the camera board's slot. The STLs already lie the way they print.
 
-![Servos inside](docs/servos_inside.jpg)
+* PLA, 0.2 mm layers. 4 walls and 20 % infill; the bills 5 walls and 40 %; the small round parts solid.
+* **Supports:** the two head halves need some, under the wrist cheeks and the bill's arms, and the eye ring a little. The base
+  has a long bridge over the tail and steep roofs in the steel bays; supports there are optional. Nothing else needs any.
+* `base` and `floor` are 199 × 190 mm, so they need a 220 mm bed. The plates in `stl/plates/` are for a 256 mm bed.
+* Buttons, cheeks and glint press in; a drop of glue keeps them there.
 
-## All-black build
-
-![All-black Evin](docs/black_full.jpg)
-
-Only have black filament? Print every part in black: the STLs are the same, only the colour changes.
-The servos are black anyway, so the only contrast left is the silver horns and the glassy camera lens,
-which becomes the eye on its own. A white or silver paint-pen ring round the eye patch's raised ring
-brings the face back if you want it. Black PLA in a sunny window can soften (~60 °C), so keep it out of
-direct sun. To make the simulation and the 3D twin match:
+Only have one filament? Print it all in that. To make the simulation and twin match an all-black build:
 
 ```bash
 python sim/build_urdf.py --theme black && python sim/build_scene.py     # --theme classic to go back
 ```
 
-The choice is remembered in `sim/robot/theme.txt`. This repo is currently set to **black**. Head close-ups:
-`docs/black_head_views.jpg`. The skill tests pass the same in black (the vision only looks for
-saturated colours, so a black arm and foot in view don't matter).
+## Manufacturability check
+
+`python cad/verify.py` checks the print files and the whole assembly (results in
+[`docs/cad_verification.md`](docs/cad_verification.md)): every part is one watertight piece and fits a 220 mm bed; no two parts,
+bought ones included, overlap; every joint clears its full range (shoulder −15…195°, elbow ±105°, wrist −95…90°, bill 0…60°,
+base ±150°) with the others at rest; and the poses the skills use are clear. A few extreme combinations do fold the arm into
+its own base, which joint limits can't rule out, so go gently with the jog sliders.
+
+Measure these before you print the head and base: the lens length and socket position of **your** camera, and where the
+sockets are on **your** adapter board. Both are typical values here, not from a datasheet.
 
 ## Pi case, with E-STOP and power switch
 
@@ -194,8 +197,8 @@ has the Evin logo sunk into the lid (one colour, prints fine in black), vents ov
 
 * **Power switch** turns everything on and off from one 12 V supply. No separate Pi supply.
 * **E-STOP** (big red mushroom, latching: push to stop, twist to release) cuts the **servos' power in
-  hardware**, whatever the software is doing. The arm goes limp and settles onto the desk (the foot
-  keeps it upright, 0.3° tilt in the simulated limp-arm test). The Pi stays on.
+  hardware**, whatever the software is doing. The arm goes limp and settles onto the desk (the weighted
+  base keeps it upright in the simulated limp-arm test). The Pi stays on.
 * Optional: wire the E-stop's second (NO) contact between a GPIO and GND and set `"estop": {"gpio": 17}`
   in the config. The software then stops the running skill, disarms the watchers, refuses new moves
   while it's pressed, and turns the servos back on when it's released (press Home before carrying on).
@@ -208,17 +211,6 @@ the port openings bridge, so no supports. Extra parts (≈ A$30): 16 mm latching
 USB-C buck converter, short right-angle USB-C cable, 6 mm grommet, 18 AWG wire, 11 × M2.5 self-tapping
 screws, 4 rubber feet. The buck converter is zip-tied through the slots in the bay floor.
 
-## Print list (`stl/`)
-
-Classic colours (or everything black, see above) – Cream: `base`, `turntable`, `upper_arm`, `forearm`, `head` · White: `foot`, `shoulder_lid`, `upper_plate`,
-`elbow_lid`, `fore_plate`, `wrist_lid`, `head_plate`, `cable_drum` (print 3) · Dark grey: `faceplate`
-(the eye) · Coral: `bill`, `jaw`.
-Print **`fit_test.stl` first** – it has the servo pocket, horn pattern and bearing seat. If anything is
-tight, measure your servo/horn and edit `S_OFF`, `HORN_*`, `S_CLR` at the top of `cad/arm_cad.py`, then
-re-run it (and `sim/build_urdf.py` so the code and sim use the same numbers). 0.2 mm layers, 3 walls,
-20–30 % infill; the STLs are already oriented for printing (the foot prints upside down, the side plates
-and lids inner face down).
-
 ## Build and first run on the Pi
 
 ```bash
@@ -227,7 +219,7 @@ python3 -m venv --system-site-packages ~/evin-venv && . ~/evin-venv/bin/activate
 pip install -r code/requirements-pi.txt
 cd code
 python scripts/setup_servos.py      # one servo at a time: give IDs 1..5 and centre them before fitting horns
-python scripts/calibrate.py         # zero + direction of each joint (pose it by hand, see the script)
+python scripts/calibrate.py         # zero + direction of each joint (pose it by hand, see the script) - needed, see below
 python scripts/calibrate_camera.py  # optional: checkerboard intrinsics
 python scripts/teach.py tray        # and: teach.py cooker, teach.py survey
 python scripts/set_password.py      # dashboard login (scrypt hash only)
@@ -236,14 +228,18 @@ bash scripts/fetch_web_vendor.sh    # three.js + MuJoCo WebAssembly for the 3D t
 python run_evin.py                  # https://<pi>.local:8443
 ```
 
+**Coming from the first Evin?** The geometry, joint limits and horn sides all changed. Delete the `servos`, `skills`,
+`targets` and `switches` sections of your old `code/config.json` (or start a fresh one), then run `calibrate.py` and
+`teach.py` again. Don't power up mk2 with mk1's zeros and directions.
+
 Wiring: servos daisy-chain on the bus adapter; adapter USB-C → Pi; 12 V adapter → the Pi case's DC jack,
 and the case's 12 V lead (through the E-STOP) → bus adapter DC jack;
-camera USB → Pi (route both as in "Cables" above). To start on boot:
+camera USB → Pi (route it as in "Cables" above). To start on boot:
 `sudo cp evin.service /etc/systemd/system/ && sudo systemctl enable --now evin`.
 
 ## Rice cooker watcher
 
-1. Stick tag 0 next to the cooker's switch, `teach.py cooker` (beak open, tip of the upper bill resting on
+1. Put the cooker so its lever is 210–260 mm from the middle of the base. Stick tag 0 next to the switch, `teach.py cooker` (beak open, tip of the upper bill resting on
    the lever's free end - the rigid upper bill does the pressing).
 2. Collect photos: `python scripts/collect_data.py cooker` (keys o/f/u; 150+ per class, different light).
 3. Train on a laptop: `python scripts/train_classifier.py --data data/cooker` → `models/cooker_state.onnx`.

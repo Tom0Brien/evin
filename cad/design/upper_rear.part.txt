@@ -1,0 +1,42 @@
+partdown 2
+// Neck, cable side: turns on the free horns, and carries the servo and camera cables.
+part "Neck, cable side" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param reach: length = 120 in 100..140 "Shoulder to elbow"
+  param plate: length = 5 in 4..7 "Plate thickness"
+  param core_h: length = 11.5 in 10..14 "Half height of the core"
+  let mid = reach / 2
+
+  // why: the hubs and necks are narrow so that the joints clear the cable plugs through 105 degrees each way
+  sketch plate_plan on xz(-s.horn_rear) {
+    hubs = circle(r: 10.8) + circle(r: 10.8, center: [reach, 0])
+    neck = rect(reach, 16, center: [mid, 0])
+    body = polygon([[17, -8], [28, -core_h], [reach - 28, -core_h], [reach - 17, -8], [reach - 17, 8], [reach - 28, core_h], [28, core_h], [17, 8]])
+    outline = round(hubs + neck + body, 3)
+  }
+  plate_body = extrude(plate_plan, plate, down: true)
+  soft_edge = chamfer(edges(plate_body.end, plate_body.sides), 1)
+
+  // Cable channel along the middle, with slots for two zip ties
+  sketch channel_plan on plate_body.end { channel = slot(from: [-19, 0], to: [-(reach - 19), 0], width: 9) }
+  channel = cut(channel_plan, depth: 2.6)
+  sketch tie_plan on xz { ties = repeat(rect(3, 1.8), at: [[42, 6.2], [42, -6.2], [reach - 42, 6.2], [reach - 42, -6.2]]) }
+  tie_slots = cut(tie_plan)
+
+  let horn_holes = [[-4.95, -4.95, 0], [4.95, -4.95, 0], [-4.95, 4.95, 0], [4.95, 4.95, 0]]
+  frame outer = place(origin: [0, s.horn_rear + plate, 0], z: [0, 1, 0], x: [1, 0, 0])
+  shoulder_screws = hole(plate_body.end, at: [[-4.95, 0, -4.95], [4.95, 0, -4.95], [-4.95, 0, 4.95], [4.95, 0, 4.95]], d: 3.3, counterbore_d: 6.2, counterbore_depth: 2)
+  elbow_screws = hole(plate_body.end, at: [[reach - 4.95, 0, -4.95], [reach + 4.95, 0, -4.95], [reach - 4.95, 0, 4.95], [reach + 4.95, 0, 4.95]], d: 3.3, counterbore_d: 6.2, counterbore_depth: 2)
+  windows = hole(plate_body.end, at: [[0, 0, 0], [reach, 0, 0]], d: 7.4)
+  core_screws = hole(plate_body.end, at: [[26, 0, 6.4], [26, 0, -6.4], [reach - 26, 0, 6.4], [reach - 26, 0, -6.4]], d: 3.3, countersink_d: 6)
+
+  frame shoulder = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame shoulder_heads = axis(shoulder_screws, at: plate_body.end)
+  frame elbow_heads = axis(elbow_screws, at: plate_body.end)
+  frame print_bed = place(plate_body.start, at: [mid, 0, 0])
+}

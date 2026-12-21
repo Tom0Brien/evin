@@ -1,0 +1,41 @@
+partdown 2
+// Upper bill: the fixed half of the gripper. Its dovetail root is trapped between the head halves.
+part "Upper bill" {
+  use h = part("head.part")
+  made by print(walls: 5, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#ff8a2e"
+
+  param tip_x: length = 94 in 92..97 "Tip of the bill"
+  param half_w: length = 17.9 in 15..18 "Half width at the cheeks"
+  let g = h.grip_z
+
+  // Wide, soft duck bill
+  bill = sculpt([
+    group([slab(polygon([[56, -half_w], [74, -half_w], [87, 1.5 - half_w], [tip_x, -9], [tip_x, 9], [87, half_w - 1.5], [74, half_w], [56, half_w]], corner: [0, 10, 14, 9, 9, 14, 10, 0]), 21, on: xy, round: 8)], at: [0, 0, g]),
+    ball([71, 0, g + 2], d: [30, 25, 20], blend: 6)
+  ], blend: 4, detail: 0.5)
+
+  // Flat grip face, flat back against the cheeks
+  sketch trim_plan on xz(60) { trim = polygon([[40, g], [130, g], [130, -60], [40, -60]]) + polygon([[40, 40], [h.bill_x + 0.15, 40], [h.bill_x + 0.15, -60], [40, -60]]) + polygon([[40, h.bill_top - 0.15], [130, h.bill_top - 0.15], [130, 40], [40, 40]]) }
+  trim = cut(trim_plan)
+
+  // Dovetail root between the head halves, held by one of the screws that join them
+  sketch root_plan on yz(h.bill_x + 3) { root = polygon([[-11, g], [11, g], [15.5, -9.4], [15.5, -1.5 - 2.65], [-15.5, -1.5 - 2.65], [-15.5, -9.4]]) }
+  root = extrude(root_plan, h.bill_x + 3 - 50, down: true)
+  sketch pad_plan on yz(h.bill_x - 1) { pad = rect(31, 2.7, center: [0, -2.85]) }
+  pad = extrude(pad_plan, h.bill_x - 1 - 50, down: true)
+  sketch screw_plan on xz { screw = circle(d: 3.4, center: h.root_screw) }
+  screw_hole = cut(screw_plan)
+
+  // Groove that seats corners and round things
+  sketch vee_plan on yz(130) { vee = polygon([[-4.5, g - 0.1], [4.5, g - 0.1], [0, g + 4]]) }
+  vee_groove = cut(vee_plan, depth: 130 - 72)
+  // Nostrils
+  sketch nose_plan on xy(20) { nostrils = repeat(slot(from: [-1.6, 0], to: [1.6, 0], width: 2.4), at: [[78, 6], [78, -6]]) }
+  nostrils = cut(nose_plan, depth: 20 - h.bill_top + 2.2)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(origin: [75, 0, g], z: [0, 0, -1], x: [1, 0, 0])
+}

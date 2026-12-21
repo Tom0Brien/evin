@@ -1,0 +1,37 @@
+partdown 2
+// Forearm cover: closes the capsule. The ridge makes room for the cable plugs and is open at both ends.
+part "Forearm cover" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param reach: length = 110 in 100..130 "Elbow to wrist"
+  param end_r: length = 16.6 in 16.4..18 "Radius of the round ends"
+  param ridge_h: length = 12.4 in 11..15 "Height of the cable ridge"
+  let mid = reach / 2
+  let waist = 14.6
+  let bow = (mid * mid + waist * waist - end_r * end_r) / (2 * (end_r - waist))
+  let tx = end_r * mid / (end_r + bow)
+  let tz = end_r * (waist + bow) / (end_r + bow)
+
+  sketch outline_plan on xz(-16.1) {
+    outline = path([tx, tz], arc([-end_r, 0], center: [0, 0], way: ccw), arc([tx, -tz], center: [0, 0], way: ccw), arc([reach - tx, -tz], radius: bow, way: cw), arc([reach + end_r, 0], center: [reach, 0], way: ccw), arc([reach - tx, tz], center: [reach, 0], way: ccw), arc([tx, tz], radius: bow, way: cw))
+  }
+  plate_body = extrude(outline_plan, 1.2, down: true)
+
+  // Ridge: starts where the narrow hubs of the neighbors can still turn past it
+  sketch ridge_plan on yz(11.6) { ridge = polygon([[17, -11.8], [17 + ridge_h, -11.8], [17 + ridge_h, 11.8], [17, 11.8]], corner: [0, 5, 5, 0]) }
+  ridge = extrude(ridge_plan, reach - 23.2)
+  sketch tunnel_plan on yz(reach - 10.4) { tunnel = polygon([[10, -10.2], [15.4 + ridge_h, -10.2], [15.4 + ridge_h, 10.2], [10, 10.2]], corner: [0, 3.5, 3.5, 0]) }
+  tunnel = cut(tunnel_plan, depth: reach - 20.8)
+
+  sketch horn_plan on xz { horns = circle(r: 10.9) + circle(r: 10.9, center: [reach, 0]) }
+  horn_openings = cut(horn_plan)
+  // M2 into the servos
+  servo_screws = hole(plate_body.end, at: [[8.3, 0, 10.25], [8.3, 0, -10.25], [reach - 8.3, 0, 10.25], [reach - 8.3, 0, -10.25]], d: 2.3, countersink_d: 3.6)
+
+  frame print_bed = place(plate_body.start, at: [mid, 0, 0])
+  frame elbow = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+}

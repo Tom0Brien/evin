@@ -1,18 +1,17 @@
 """Manufacturability + assembly check for Evin's printed parts.
 
-    python cad/arm_cad.py && python sim/build_urdf.py && python sim/build_scene.py && python cad/verify.py
+    python sim/build_urdf.py && python sim/build_scene.py && python cad/verify.py
 
 1. every print-oriented STL in stl/: watertight, fits a 220 x 220 x 250 mm bed, flat on the bed,
-   overhang area beyond 45 degrees, thin walls (ray cast through the part from each face)
-2. the assembled robot (URDF meshes incl. the servo bodies): parts that overlap each other
-3. every joint swept through its limits: links (and their servos, posts and drums) hitting each other
+   steep undersides (more than 62 deg from upright) and flat ones (bridges, or need support), thin walls (ray cast through the part from each face)
+2. the assembled robot (cad/assembly.json, incl. servos, bearings, camera): parts that overlap each other
+3. every joint swept through its limits: links (and their servos and cable plugs) hitting each other
 
 Writes docs/cad_verification.md.
 """
-import os, sys, itertools
+import json, os, sys, itertools
 import numpy as np, trimesh, mujoco
 from manifold3d import Manifold, Mesh
-import xml.etree.ElementTree as ET
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BED = (220, 220, 250)
@@ -23,7 +22,7 @@ def say(s=""):
 
 # ------------------------------------------------------------------ 1. parts as printed
 say("## 1. Parts, in print orientation\n")
-say("| part | watertight, one piece | size (mm) | fits bed | on bed | overhang > 45° | of it needing support | walls < 1.2 mm | thinnest wall (1st pct) |")
+say("| part | watertight, one piece | size (mm) | fits bed | on bed | steep underside | flat underside > 5 mm up | walls < 1.2 mm | thinnest wall (1st pct) |")
 say("|---|---|---|---|---|---|---|---|---|")
 problems = []
 for f in sorted(os.listdir(os.path.join(ROOT, "stl"))):
@@ -31,19 +30,19 @@ for f in sorted(os.listdir(os.path.join(ROOT, "stl"))):
         continue
     m = trimesh.load(os.path.join(ROOT, "stl", f), process=True)
     name = f[:-4]
-    if name == "fit_test":
-        continue
     one = m.is_watertight and m.body_count == 1
     ext = m.extents
     fits = all(e <= b for e, b in zip(sorted(ext[:2]) + [ext[2]], sorted(BED[:2]) + [BED[2]]))
     a = m.area_faces; n = m.face_normals; c = m.triangles_center
     on_bed = a[(n[:, 2] < -0.99) & (c[:, 2] < 0.05)].sum()
-    over = (n[:, 2] < -np.cos(np.radians(45))) & (c[:, 2] > 0.3)
+    # sloped undersides up to about 62 deg from upright print on their own; flat ones have to bridge or be supported
+    over = (n[:, 2] < -np.sin(np.radians(62))) & (c[:, 2] > 0.3)
+    flat = n[over, 2] < -0.995
     # an overhang only needs support if there is a real drop under it (short drops bridge fine)
     o = c[over] - [0, 0, 1e-3]
     loc, ri, _ = m.ray.intersects_location(o, np.tile([0, 0, -1.0], (len(o), 1)), multiple_hits=False)
     drop = o[:, 2].copy(); drop[ri] = np.minimum(drop[ri], o[ri, 2] - loc[:, 2])
-    support = a[over][drop > 5].sum()
+    support = a[over][flat & (drop > 5)].sum(); steep = a[over][~flat & (drop > 5)].sum()
     # wall thickness: from just inside every face straight through to the opposite wall
     # (only hits on a roughly parallel opposite face count, so sharp edges and chamfers aren't "walls")
     org = c - n * 1e-3
@@ -54,28 +53,24 @@ for f in sorted(os.listdir(os.path.join(ROOT, "stl"))):
     thin = a[t < 1.2].sum() / a.sum() * 100
     t2 = np.percentile(t[np.isfinite(t)], 1)
     say(f"| {name} | {'yes' if one else '**NO**'} | {ext[0]:.0f} × {ext[1]:.0f} × {ext[2]:.0f} | {'yes' if fits else '**NO**'} | "
-        f"{on_bed/100:.1f} cm² | {a[over].sum()/100:.1f} cm² | {support/100:.1f} cm² | {thin:.1f} % | {t2:.2f} mm |")
-    if not one or not fits or on_bed < 100:
+        f"{on_bed/100:.1f} cm² | {steep/100:.1f} cm² | {support/100:.1f} cm² | {thin:.1f} % | {t2:.2f} mm |")
+    if not one or not fits or on_bed < min(100, 0.25 * ext[0] * ext[1]):
         problems.append(f"{name}: watertight/one piece={one} fits={fits} bed contact={on_bed:.0f} mm²")
 say()
 
 # ------------------------------------------------------------------ 2 + 3. assembly
 os.chdir(os.path.join(ROOT, "sim"))
 mj = mujoco.MjModel.from_xml_path("scene.xml"); d = mujoco.MjData(mj)
-urdf = ET.parse("robot/evin.urdf").getroot()
-items = []                                    # (link, mesh name, Manifold in link frame)
-cache = {}
-def manifold(stl):
-    if stl not in cache:
-        t = trimesh.load(os.path.join("robot", "meshes", stl), process=True)
-        t.apply_scale(1.0)                     # meshes are in mm; the URDF scales them by 0.001
-        cache[stl] = Manifold(Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
-    return cache[stl]
-for link in urdf.findall("link"):
-    for v in link.findall("visual"):
-        stl = v.find("geometry/mesh").get("filename")
-        items.append((link.get("name"), stl[:-4], manifold(stl)))
-links = sorted({l for l, _, _ in items}, key=[l.get("name") for l in urdf.findall("link")].index)
+items = []                                    # (link, part, Manifold in the link's frame)
+seen = {}
+for p in json.load(open(os.path.join("..", "cad", "assembly.json")))["parts"]:
+    t = trimesh.load(os.path.join("..", p["file"]), process=True)
+    t.apply_transform(np.vstack([p["to_link"], [0, 0, 0, 1]]))
+    n = seen[p["part"]] = seen.get(p["part"], 0) + 1
+    M = Manifold(Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
+    assert M.volume() > 0, f"{p['part']}: not a closed solid"
+    items.append((p["link"], p["part"] + (f"#{n}" if n > 1 else ""), M))
+links = ["base_link", "turntable_link", "upper_arm_link", "forearm_link", "head_link", "jaw_link"]
 
 def placed(q):
     for j, v in q.items():
@@ -93,8 +88,7 @@ def overlaps(placed_items, pairs=None):
     for (l1, n1, a), (l2, n2, b) in itertools.combinations(placed_items, 2):
         if pairs and (l1, l2) not in pairs and (l2, l1) not in pairs:
             continue
-        k1, k2 = n1.split("_")[-1], n2.split("_")[-1]
-        if k1 == k2 and {n1.split("_")[0], n2.split("_")[0]} == {"horn", "servo"}:
+        if {n1.split("#")[0], n2.split("#")[0]} == {"servo_case", "servo_horns"}:
             continue                           # a horn sits on its own servo's hub
         ba, bb = a.bounding_box(), b.bounding_box()
         if any(ba[i + 3] < bb[i] or bb[i + 3] < ba[i] for i in range(3)):
@@ -111,7 +105,7 @@ HOME = {"base_yaw": 0, "shoulder_pitch": 90, "elbow_pitch": -30, "wrist_pitch": 
 say("## 2. Assembled robot (home pose): overlapping parts\n")
 clash = overlaps(placed(HOME))
 if not clash:
-    say(f"No two parts (printed parts, servos, horns, drums) overlap by more than {TOL} mm³.")
+    say(f"No two parts (printed parts, servos, bearings, camera, steel) overlap by more than {TOL} mm³.")
 for v, l1, n1, l2, n2 in clash:
     say(f"- {n1} ({l1}) × {n2} ({l2}): {v:.0f} mm³")
     problems.append(f"home pose: {n1} x {n2} {v:.0f} mm3")
@@ -160,8 +154,8 @@ from evin import kinematics as K, config
 from evin.robot import HOME_DEG
 POSES = {"home (tucked)": dict(zip(J, HOME_DEG)), "survey": dict(zip(J, config.DEFAULTS["skills"]["survey_pose_deg"])),
          "watch the cooker": dict(zip(J, config.DEFAULTS["switches"]["cooker"]["observe_pose_deg"]))}
-for name, r, z, pitch, tool in (("pick at 130 mm", 0.13, 0.013, -90, None), ("pick at 170 mm", 0.17, 0.013, -90, None),
-                                ("carry at 80 mm high, 180 mm out", 0.18, 0.08, -45, None), ("press a switch 160 mm out, 100 mm up", 0.16, 0.10, -45, K.PRESS)):
+for name, r, z, pitch, tool in (("pick at 125 mm", 0.125, 0.013, -90, None), ("pick at 195 mm", 0.195, 0.013, -90, None),
+                                ("carry at 80 mm high, 180 mm out", 0.18, 0.08, -45, None), ("press a switch 240 mm out, 100 mm up", 0.24, 0.10, -30, K.PRESS)):
     qq = K.ik([r, 0, z], np.radians(pitch), tool=tool)
     POSES[name] = dict(zip(J, list(np.degrees(qq)) + [0]))
 for name, q in POSES.items():

@@ -1,0 +1,11 @@
+partdown 2
+part "Rubber foot" {
+  material "Silicone rubber" (density: 0.00115 g/mm3)
+  bought
+  designation "Stick-on bumper, 11 x 3 mm"
+  color "#8a8d93"
+  sketch pad_plan on xy { pad = circle(d: 11) }
+  pad = extrude(pad_plan, 2.6)
+  soft = fillet(edges(pad.end, pad.sides), 0.8)
+  frame top = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

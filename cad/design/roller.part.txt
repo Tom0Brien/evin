@@ -1,0 +1,15 @@
+partdown 2
+part "Ball bearing 6800ZZ" {
+  material "52100 steel" (density: 0.00781 g/mm3)
+  mass 5 g
+  bought
+  designation "6800ZZ, 10 x 19 x 5 mm"
+  color "#b9bec6"
+  sketch ring_plan on yz { rings = circle(d: 19) - circle(d: 10) }
+  rings = extrude(ring_plan, 5, both: true)
+  sketch shield_plan on yz(2.5) { groove = circle(d: 16.4) - circle(d: 12.4) }
+  shield = cut(shield_plan, depth: 0.4)
+  sketch shield_back on yz(-2.1) { groove = circle(d: 16.4) - circle(d: 12.4) }
+  shield_two = cut(shield_back, depth: 0.4)
+  frame middle = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+}

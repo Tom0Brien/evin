@@ -1,0 +1,37 @@
+partdown 2
+// Print this first. It checks the fits that depend on your printer and on your own servos,
+// bearings and camera: servo pocket, horn screws, bearing slot, bearing pin and camera slot.
+part "Fit test" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  material "PLA"
+  color "#f6f3ec"
+  let g = 0.25
+
+  // Tray with the forearm's servo pocket, and the opening for the output horn
+  sketch tray_plan on xy { tray = rect(52, 32, center: [-12.5, 0], corner: 3) }
+  tray = extrude(tray_plan, 9)
+  sketch pocket_plan on xy(9) { pocket = polygon([[-s.far - g, -s.half_w - g], [7.3, -s.half_w - g], [s.near + g, -9.5], [s.near + g, 9.5], [7.3, s.half_w + g], [-s.far - g, s.half_w + g]]) }
+  pocket = cut(pocket_plan, depth: 7)
+  sketch rib_plan on xy(2.01) { rib = rect(27, 14.6, center: [-21.9, 0]) }
+  rib_room = cut(rib_plan, depth: 1.1)
+  sketch horn_plan on xy { horn = circle(r: 10.9) }
+  horn_opening = cut(horn_plan)
+
+  // Plate that screws to a horn: four M3 and the window for its middle screw
+  sketch plate_plan on xy { plate = rect(32, 26, center: [28, 0], corner: 3) }
+  plate = extrude(plate_plan, 3)
+  sketch screw_plan on xy { screws = repeat(circle(d: 3.3), at: grid(center: [30, 0], count: [2, 2], step: [9.9, 9.9])) + circle(d: 7.4, center: [30, 0]) }
+  screws = cut(screw_plan)
+
+  // Block with the slot for a 6800ZZ bearing, the half-round seat for its pin, and the camera board's slot
+  sketch block_plan on xy { block = rect(82.5, 14, center: [2.75, 22.5], corner: 3) }
+  block = extrude(block_plan, 14)
+  sketch slot_plan on xy(14) { bearing = rect(5.5, 20.4, center: [32, 22.5]) }
+  bearing_slot = cut(slot_plan, depth: 12)
+  seat = cut(along: [[24, 22.5, 14], [40, 22.5, 14]], d: 10.1)
+  sketch board_plan on xy(14) { board = rect(32.5, 1.9, center: [-15, 22.5]) }
+  board_slot = cut(board_plan, depth: 10)
+
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,12 @@
+partdown 2
+// Rosy cheek: a soft disc glued into a shallow seat on the head.
+part "Cheek" {
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "resin"), material "Tough resin" (density: 0.00118 g/mm3)
+  material "PLA"
+  color "#ff9d5c"
+  sketch section on xz { half = path([0, -1.9], line([5.6, -1.9]), line([6, -1.5]), line([6, 0.2]), arc([0, 1.5], radius: 14.5, way: ccw)) }
+  disc = revolve(section, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(disc.bottom, at: [0, 0, 0])
+}

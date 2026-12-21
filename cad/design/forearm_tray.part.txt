@@ -1,0 +1,53 @@
+partdown 2
+// Forearm: one capsule that holds the elbow servo and the wrist servo, with the cable between them inside.
+part "Forearm" {
+  use s = part("servo.part")
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param reach: length = 110 in 100..130 "Elbow to wrist"
+  param end_r: length = 16.6 in 16.4..18 "Radius of the round ends"
+  param gap: length = 0.25 in 0.15..0.4 "Gap around the servos"
+  let mid = reach / 2
+  let waist = 14.6
+  let bow = (mid * mid + waist * waist - end_r * end_r) / (2 * (end_r - waist))
+  let tx = end_r * mid / (end_r + bow)
+  let tz = end_r * (waist + bow) / (end_r + bow)
+  let seam = 16.1
+
+  // Capsule with a gentle waist
+  sketch outline_plan on xz(-seam) {
+    outline = path([tx, tz], arc([-end_r, 0], center: [0, 0], way: ccw), arc([tx, -tz], center: [0, 0], way: ccw), arc([reach - tx, -tz], radius: bow, way: cw), arc([reach + end_r, 0], center: [reach, 0], way: ccw), arc([reach - tx, tz], center: [reach, 0], way: ccw), arc([tx, tz], radius: bow, way: cw))
+  }
+  body = extrude(outline_plan, seam + 18.3)
+  soft_edge = chamfer(edges(body.end, body.sides), 1.6)
+
+  // Servo pockets, open to the cable side, with a step for the raised middle of the front lid
+  let elbow_case = [[-s.near - gap, -9.5], [-7.3, -s.half_w - gap], [s.far + gap, -s.half_w - gap], [s.far + gap, s.half_w + gap], [-7.3, s.half_w + gap], [-s.near - gap, 9.5]]
+  let wrist_case = [[reach + s.near + gap, 9.5], [reach + 7.3, s.half_w + gap], [reach - s.far - gap, s.half_w + gap], [reach - s.far - gap, -s.half_w - gap], [reach + 7.3, -s.half_w - gap], [reach + s.near + gap, -9.5]]
+  sketch pocket_plan on xz(16.1) { pockets = polygon(elbow_case) + polygon(wrist_case) }
+  pockets = cut(pocket_plan, depth: seam + 17)
+  sketch step_plan on xz(17.2) { steps = rect(27, 14.6, center: [21.9, 0]) + rect(27, 14.6, center: [reach - 21.9, 0]) }
+  lid_steps = cut(step_plan, depth: 2)
+
+  // Round openings for the output horns
+  sketch horn_plan on xz { horns = circle(r: 10.9) + circle(r: 10.9, center: [reach, 0]) }
+  horn_openings = cut(horn_plan)
+
+  // Bay between the servos for spare cable
+  sketch bay_plan on xz(14) { bay = rect(reach - 74, 21, center: [mid, 0], corner: 3) - repeat(circle(r: 3.6), at: [[mid - 13, 9.5], [mid - 13, -9.5], [mid + 13, 9.5], [mid + 13, -9.5]]) }
+  bay = cut(bay_plan, depth: 32)
+  // Pilots for the cover's M2.5 screws
+  sketch pilot_plan on xz(10 - seam) { pilots = repeat(circle(d: 2.1), at: [[mid - 13, 9.8], [mid - 13, -9.8], [mid + 13, 9.8], [mid + 13, -9.8]]) }
+  pilots = cut(pilot_plan, depth: 12)
+
+  // M2 screws through the front wall into each servo's own holes
+  servo_screws = hole(body.end, at: [[8.3, 10.25], [8.3, -10.25], [29, 10.25], [29, -10.25], [reach - 8.3, 10.25], [reach - 8.3, -10.25], [reach - 29, 10.25], [reach - 29, -10.25]], d: 2.3, countersink_d: 4.2)
+
+  frame elbow = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame wrist = place(origin: [reach, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame elbow_servo = place(origin: [0, 0, 0], z: [0, -1, 0], x: [-1, 0, 0])
+  frame print_bed = place(body.end, at: [mid, 0])
+}

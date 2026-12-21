@@ -1,0 +1,13 @@
+partdown 2
+// Orange button that presses into a joint's window and hides its screws.
+part "Joint button" {
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "resin"), material "Tough resin" (density: 0.00118 g/mm3)
+  material "PLA"
+  color "#ff8a2e"
+  param d: length = 23 in 21..25 "Diameter"
+  sketch section on xz { half = path([0, -2.8], line([3.2, -2.8]), line([3.6, -2.4]), line([3.6, 0]), line([d / 2, 0]), line([d / 2, 1]), arc([d / 2 - 2, 2.6], radius: 2.2, way: ccw), line([0, 2.6])) }
+  button = revolve(section, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, 0, 2.6], z: [0, 0, 1], x: [1, 0, 0])
+}

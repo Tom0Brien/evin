@@ -23,13 +23,13 @@ TRAY_POS = (0.120, -0.120)          # tray centre on the desk
 TRAY_HALF = 0.055                   # 110 mm tray: room for three blocks side by side
 TRAY_TAG_X = TRAY_HALF + 0.025      # tag just beyond its +x wall
 TRAY_TAG_ID = 1
-COOKER_POS = (-0.03, 0.30)           # cooker centre; it is turned so its front faces the robot     # front of the cooker faces the robot
+COOKER_POS = (-0.0375, 0.3765)       # cooker centre; it is turned so its front faces the robot (lever ~240 mm from the base axis)
 LEVER_UP, LEVER_DOWN, LATCH_AT = np.radians(18), np.radians(-12), np.radians(-8)
 TAG_SIZE = 0.030                    # black square of the printed tags (m)
 COOKER_TAG_ID = 0
 
 JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "gripper")
-HOME = np.radians([0, 100, -115, -45, 0])
+HOME = np.radians([0, 120, -100, -55, 0])      # same as evin.robot.HOME_DEG
 
 def tag_png(path, tag_id, px=240):
     d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
@@ -82,10 +82,6 @@ def build(out="scene.xml"):
     wb.insert(0, ET.Element("geom", name="desk", type="plane", size="1 1 0.01", material="desk", contype="1", conaffinity="3"))
     wb.insert(0, ET.Element("light", pos="0.3 -0.3 0.9", dir="-0.25 0.3 -1", diffuse="0.45 0.45 0.45", specular="0.1 0.1 0.1", castshadow="true"))
     sub(wb, "camera", name="overview", pos="0.15 0.55 0.40", xyaxes="-0.97 0.24 0 -0.14 -0.56 0.82")
-    sub(names["camera_link"], "geom", type="cylinder", size="0.0048 0.0012", pos="-0.0028 0 0", zaxis="1 0 0",
-        rgba="0.08 0.08 0.1 1", contype="0", conaffinity="0", group="1")                       # the lens: Evin's eye
-    sub(names["camera_link"], "geom", type="sphere", size="0.0012", pos="-0.0012 0.0018 0.0018",
-        rgba="1 1 1 0.9", contype="0", conaffinity="0", group="1")                             # a glint
     sub(names["camera_link"], "camera", name="head", xyaxes="0 -1 0 0 0 1", fovy="75")
     sub(names["tcp_link"], "site", name="tcp", size="0.003", rgba="1 0.3 0.3 0.6")
 

@@ -8,10 +8,10 @@ DEFAULTS = {
         # STS3215 bus id, encoder count at joint zero, direction (+1/-1), safe limits (deg).
         # Fill in with scripts/setup_servos.py (ids) and scripts/calibrate.py (zero/sign).
         "base_yaw":       {"id": 1, "zero": 2048, "sign": 1, "min": -150, "max": 150},
-        "shoulder_pitch": {"id": 2, "zero": 2048, "sign": 1, "min": -15, "max": 175},
-        "elbow_pitch":    {"id": 3, "zero": 2048, "sign": 1, "min": -150, "max": 150},
-        "wrist_pitch":    {"id": 4, "zero": 2048, "sign": 1, "min": -120, "max": 120},
-        "gripper":        {"id": 5, "zero": 2048, "sign": 1, "min": -2, "max": 40, "torque_limit": 350},
+        "shoulder_pitch": {"id": 2, "zero": 2048, "sign": 1, "min": -15, "max": 195},
+        "elbow_pitch":    {"id": 3, "zero": 2048, "sign": 1, "min": -105, "max": 105},
+        "wrist_pitch":    {"id": 4, "zero": 2048, "sign": 1, "min": -95, "max": 90},
+        "gripper":        {"id": 5, "zero": 2048, "sign": 1, "min": 0, "max": 60, "torque_limit": 350},
         "port": "/dev/ttyACM0", "baud": 1000000, "acceleration": 40, "max_speed_deg_s": 90,
     },
     "camera": {"device": 0, "width": 640, "height": 480,
@@ -33,7 +33,7 @@ DEFAULTS = {
     "targets": {"tray": {"tag": 1, "offset": [-0.08, 0.0, 0.012], "slot_m": 0.032}},
     "switches": {
         "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 150, -80, -90, 0],
-                   "pitch_deg": -45, "approach_m": 0.03, "depth_m": 0.022,
+                   "pitch_deg": -30, "approach_m": 0.03, "depth_m": 0.022,
                    "gripper": 1.0},
     },
     "watchers": {

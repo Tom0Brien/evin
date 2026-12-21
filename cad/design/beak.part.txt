@@ -1,0 +1,55 @@
+partdown 2
+// Lower bill: a wide scoop on two strong arms that turn on both horns of the beak servo.
+part "Lower bill" {
+  use s = part("servo.part")
+  use h = part("head.part")
+  use b = part("bill.part")
+  made by print(walls: 5, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#ff8a2e"
+
+  param arm: length = 6.2 in 5..7 "Thickness of the arms"
+  let hx = h.hinge_x
+  let hz = h.hinge_z
+  let top = h.grip_z - 0.4
+  let under = hz - 10.8
+  let wide = s.horn_front + arm - 0.4
+  let tip = b.tip_x
+
+  // Scoop, two round hubs and two arms, melted into one shape
+  bird = sculpt([
+    group([slab(polygon([[63, -wide], [74, -wide], [87, 6 - wide], [tip - 0.6, -9], [tip - 0.6, 9], [87, wide - 6], [74, wide], [63, wide]], corner: [4, 14, 16, 9, 9, 16, 14, 4]), 17, on: xy, round: 7)], at: [0, 0, top]),
+    group([slab(circle(r: 11, center: [hx, hz]) + polygon([[hx, under - 3], [80, under - 3], [80, top - 1], [71, -9.2], [47, -6.7], [hx, hz + 11]], corner: [0, 6, 0, 6, 8, 0]), arm, on: xz, round: 1.8)], at: [0, -s.horn_front - arm / 2, 0]),
+    group([slab(circle(r: 11, center: [hx, hz]) + polygon([[hx, under - 3], [80, under - 3], [80, top - 1], [71, -9.2], [47, -6.7], [hx, hz + 11]], corner: [0, 6, 0, 6, 8, 0]), arm, on: xz, round: 1.8)], at: [0, s.horn_rear + arm / 2, 0])
+  ], blend: 3, detail: 0.5)
+
+  // Flat grip face on top, with the matching groove
+  sketch grip_plan on xz(60) { above = polygon([[81, top], [130, top], [130, 40], [60, 40], [60, -7.6], [71, -8.9]]) }
+  grip_face = cut(grip_plan)
+  sketch vee_plan on yz(130) { vee = polygon([[-4.5, top + 0.1], [4.5, top + 0.1], [0, top - 4]]) }
+  vee_groove = cut(vee_plan, depth: 130 - 72)
+
+  // Flat inner faces that lie on the two horns, clear of the head between them
+  sketch fork_plan on xz(s.horn_front) { fork = polygon([[0, -60], [62, -60], [62, 40], [0, 40]]) }
+  fork = cut(fork_plan, depth: s.horn_front + s.horn_rear)
+
+  sketch root_plan on xz(18.35) { root = polygon([[40, top], [130, top], [130, 40], [40, 40]]) }
+  root_room = cut(root_plan, depth: 36.7)
+
+  // Flat underneath: it prints lying down, so that the layers run along the arms
+  sketch under_plan on xy(under) { all = rect(200, 120, center: [60, 0]) }
+  underside = cut(under_plan, depth: 30)
+
+  // Four M3 screws into each horn, and the windows
+  let four = [[hx - 4.95, hz - 4.95], [hx + 4.95, hz - 4.95], [hx - 4.95, hz + 4.95], [hx + 4.95, hz + 4.95]]
+  sketch screw_plan on xz { screws = repeat(circle(d: 3.3), at: four) + circle(d: 7.4, center: [hx, hz]) }
+  screws = cut(screw_plan)
+  sketch head_plan on xz(30) { heads = repeat(circle(d: 6), at: four) }
+  heads = cut(head_plan, depth: 30 - s.horn_front - 3)
+  sketch head_plan_two on xz(-s.horn_rear - 3) { heads = repeat(circle(d: 6), at: four) }
+  heads_two = cut(head_plan_two, depth: 10)
+
+  frame print_bed = place(origin: [60, 0, under], z: [0, 0, -1], x: [1, 0, 0])
+  frame hinge = place(origin: [hx, 0, hz], z: [0, -1, 0], x: [1, 0, 0])
+}
