@@ -13,7 +13,7 @@ at the top of each part, for example `reach` in `upper_front.part.txt`.
 | `bill`, `beak` | `upper_bill`, `lower_bill` |
 | `eye_ring`, `glint` | `eye`, `eye_glint` |
 | `base`, `floor`, `turret`, `pin`, `button`, `cheek`, `fit_test` | same name |
-| `servo`, `camera`, `adapter`, `roller`, `ballast`, `foot` | bought parts, in `cad/ref/` |
+| `servo`, `camera`, `adapter`, `roller`, `ballast`, `foot`, `stop_screw` | bought parts, in `cad/ref/` |
 
 `assembly.json` gives, for each part in the robot, its link, colour, weight and a 3×4 matrix that takes its STL (mm, as it lies
 on the print bed) into the link's frame. The link frames are the joints: x along the link, z up, y toward the cable side.

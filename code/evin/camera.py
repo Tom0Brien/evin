@@ -24,6 +24,10 @@ class Camera:
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, cfg["width"])
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cfg["height"])
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        focus = cfg.get("focus")
+        self.cap.set(cv2.CAP_PROP_AUTOFOCUS, 1 if focus is None else 0)      # cameras without autofocus ignore this
+        if focus is not None:
+            self.cap.set(cv2.CAP_PROP_FOCUS, float(focus))
         self.w = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or cfg["width"]
         self.h = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or cfg["height"]
         self._frame, self._t = None, 0.0
@@ -34,7 +38,8 @@ class Camera:
         while self._run:
             ok, f = self.cap.read()
             if ok:
-                self._frame, self._t = f, time.time()
+                # turned the right way up here, so that everything after this sees an upright picture
+                self._frame, self._t = (cv2.rotate(f, cv2.ROTATE_180) if self.cfg.get("upside_down") else f), time.time()
             else:
                 time.sleep(0.1)
 

@@ -1,0 +1,13 @@
+partdown 2
+// Stops the turret just past 120 degrees each way: its head meets the posts on the base.
+part "Stop screw" {
+  material "Steel" (density: 0.00785 g/mm3)
+  bought
+  designation "M3 x 10 cap-head screw"
+  color "#9aa0a8"
+  sketch head_plan on xy(-3) { head = circle(d: 5.5) }
+  head = extrude(head_plan, 3)
+  sketch shank_plan on xy(0) { shank = circle(d: 2.55) }
+  shank = extrude(shank_plan, 7.4)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

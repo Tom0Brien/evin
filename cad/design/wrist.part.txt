@@ -4,7 +4,7 @@ part "Wrist" {
   use s = part("servo.part")
   made by print(walls: 5, infill: 30)
   or made by print(process: "SLS"), material "PA12"
-  material "PLA"
+  material "PETG"
   color "#f6f3ec"
 
   param servo_x: length = 36 in 35.6..42 "Wrist to the middle of the twist servo"
@@ -16,6 +16,8 @@ part "Wrist" {
   let low = axis_z - s.near - 6
   let high = axis_z + s.far + 3.2
   let g = 0.25
+  // why: the fork slides over both horns, so it needs a little room. Take out the horn's middle screw first.
+  param slide: length = 0.25 in 0.1..0.5 "Room to slide onto the horns"
 
   // Box round the twist servo, which stands on its near end behind the head
   sketch box_plan on yz(front) { box = rect(side_y + 20, high - low, center: [(side_y - 20) / 2, (high + low) / 2], corner: 9) }
@@ -24,11 +26,11 @@ part "Wrist" {
   // Two cheeks that reach back to the wrist servo's horns. The cable side is narrow, to clear its plugs.
   sketch drive_plan on xz(s.horn_front) { cheek = circle(r: 15) + polygon([[0, -15], [24, -13], [front, low + 4], [front, 31], [28, 31], [0, 15]], corner: [0, 14, 3, 3, 14, 0]) }
   drive_cheek = extrude(drive_plan, cheek_t)
-  sketch cable_plan on xz(-s.horn_rear - 5) { cheek = circle(r: 10.8) + polygon([[0, -8], [14, -8], [24, -5], [31, -5], [31, 25], [24, 25], [14, 10], [0, 8]], corner: [0, 6, 6, 0, 0, 4, 6, 0]) }
+  sketch cable_plan on xz(-s.horn_rear - slide - 5) { cheek = circle(r: 10.8) + polygon([[0, -8], [14, -8], [24, -5], [31, -5], [31, 25], [24, 25], [14, 10], [0, 8]], corner: [0, 6, 6, 0, 0, 4, 6, 0]) }
   cable_cheek = extrude(cable_plan, 5)
 
   // Pocket for the servo, open at the back, with a step for the raised middle of its lid
-  sketch servo_plan on yz(servo_x + 16.1) { servo = polygon([[-s.half_w - g, axis_z + s.far + g], [-s.half_w - g, axis_z - 7.3], [-9.5, axis_z - s.near - g], [9.5, axis_z - s.near - g], [s.half_w + g, axis_z - 7.3], [s.half_w + g, axis_z + s.far + g]]) }
+  sketch servo_plan on yz(servo_x + 16.1) { servo = polygon([[-s.half_w - g, axis_z + s.far + g], [-s.half_w - g, axis_z - 7.3], [-9.5, axis_z - s.near - g], [9.5, axis_z - s.near - g], [s.half_w + g, axis_z - 7.3], [s.half_w + g, axis_z + s.far + g]]) - repeat(circle(r: 0.6), at: [[s.half_w + 0.65, axis_z], [-s.half_w - 0.65, axis_z], [s.half_w + 0.65, axis_z + 28], [-s.half_w - 0.65, axis_z + 28]]) }
   servo_pocket = cut(servo_plan, depth: 50)
   sketch step_plan on yz(servo_x + 17.2) { step = rect(14.6, 27, center: [0, axis_z + 21.9]) }
   lid_step = cut(step_plan, depth: 2)
@@ -38,8 +40,19 @@ part "Wrist" {
   // Cable way on the cable side: in through the side, out at the front toward the head
   sketch way_plan on yz(front + 5) { way = rect(5.6, 9, center: [19.1, axis_z], corner: 2) }
   cable_way = cut(way_plan, depth: front + 5 - 32)
+  // Mouth along the way: the cables lay in from the side, so no plug has to pass through
+  sketch mouth_plan on xz(-20) { mouth = rect(front + 5 - 38, 5, center: [(front + 5 + 38) / 2, axis_z]) }
+  cable_mouth = cut(mouth_plan, depth: 10)
   sketch window_plan on xz(-17) { window = rect(11, 26, center: [37.5, axis_z + 8.5], corner: 3) }
   cable_window = cut(window_plan, depth: 10)
+
+  // End stops for the head's stud, just past 90 degrees each way, so that it cannot shear its cables:
+  // an ear on the cable side, and the end of a recess in the drive cheek
+  let stop_z = axis_z + 9.4
+  sketch ear_plan on yz(front) { ear = polygon([[side_y - 4, stop_z], [30, stop_z], [30, stop_z + 6], [side_y - 4, stop_z + 15]], corner: [0, 1.5, 3, 0]) }
+  ear = extrude(ear_plan, 7, down: true)
+  sketch recess_plan on xy(stop_z) { recess = polygon([[front + 1, -40], [front + 1, -20.6], [front - 4.8, -20.6], [front - 24.2, -40]]) }
+  stop_recess = cut(recess_plan, depth: 40)
 
   // Screws: M2 through the front into the servo, M3 into both horns of the wrist servo
   sketch servo_screw_plan on yz(front + 1) { screws = repeat(circle(d: 2.3), at: [[10.25, axis_z + 8.3], [-10.25, axis_z + 8.3], [10.25, axis_z + 29], [-10.25, axis_z + 29]]) }

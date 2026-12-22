@@ -25,7 +25,7 @@ part "Head" {
   let flat_y = 12.9
   param bill_x: length = 69 in 67..71 "Back of the upper bill"
   let bill_top = -4
-  param board_x: length = 51 in 50..56 "Back of the camera board"
+  param board_x: length = 68.3 in 67..69 "Back of the camera board"
 
   // Soft square head with a flat face for the eye, and a housing for the beak servo below
   skull = sculpt([
@@ -44,11 +44,15 @@ part "Head" {
   coupling_neck = cut(neck_plan, depth: 10)
   sketch flange_plan on yz(flange_x) { flange = circle(r: flange_r, center: [0, axis_z]) & rect(2 * flat_y, 40, center: [0, axis_z]) }
   coupling_flange = cut(flange_plan, depth: flange_x - lip_x)
-  // Half ring where the cables coil as the head twists, and their way in to the servo's plugs
-  sketch coil_plan on yz(flange_x) { coil = (circle(r: 22.2, center: [0, axis_z]) - circle(r: 16.4, center: [0, axis_z])) & rect(40, 60, center: [20.5, axis_z]) }
+  // A bit more than half a ring, so that the cables stay free through 90 degrees each way. They coil here as the head twists, and their way in to the servo's plugs
+  sketch coil_plan on yz(flange_x) { coil = (circle(r: 22.2, center: [0, axis_z]) - circle(r: 16.4, center: [0, axis_z])) & rect(45.5, 60, center: [17.25, axis_z]) }
   cable_coil = cut(coil_plan, depth: 20)
-  sketch entry_plan on yz(26) { entry = rect(5.8, 11, center: [19.3, 5.5], corner: 2) }
+  sketch entry_plan on yz(26) { entry = rect(6.6, 14, center: [19.4, 5.5], corner: 1) }
   cable_entry = cut(entry_plan, depth: 8)
+
+  // Stud behind the neck. It meets the wrist's ears just past 90 degrees each way.
+  sketch stud_plan on xy(axis_z - 25.4) { stud = polygon([[8.4, -8], [11.6, -8], [13.4, -11], [18.4, -11], [18.4, 11], [13.4, 11], [11.6, 8], [8.4, 8]], corner: [1.2, 1.2, 0, 0, 0, 0, 1.2, 1.2]) }
+  twist_stud = extrude(stud_plan, 4.6, down: true)
 
   // Room on both sides for the lower beak's arms, from closed to wide open
   let arm_room = [[hinge_x, -44], [120, -44], [120, grip_z], [72, grip_z], [72, -8], [47, -5.5], [hinge_x, hinge_z + 12], [23, hinge_z + 3], [23, -44]]
@@ -68,25 +72,24 @@ part "Head" {
 
   // Space for the plugs, open at the back toward the wrist
   sketch plug_plan on xz(-15) { plugs = rect(20.6, 14, center: [hinge_x, hinge_z + 18.3], corner: 2) }
-  plug_room = cut(plug_plan, depth: 12.8)
+  plug_room = cut(plug_plan, depth: 14.2)
   sketch riser_plan on xz(-15) { riser = rect(20.6, 14, center: [hinge_x, 16], corner: 2) }
   plug_riser = cut(riser_plan, depth: 6.5)
 
-  // Camera: the 32 x 32 board slides into grooves in both halves, its socket at the top.
-  // rough: the lens length and the socket place are from a reference board; measure yours first
+  // Camera: the 32 x 32 board slides into grooves in both halves, right behind the eye, with its socket at the top.
+  // rough: the listing gives 32 x 32 x 10.55 mm in all. The lens height and the socket place are read from its photos.
   sketch board_plan on yz(board_x + 1.9) { board = rect(32.5, 32.5, center: [0, eye_z]) }
   board_slot = cut(board_plan, depth: 1.9)
-  sketch parts_plan on yz(board_x + 15.4) { parts = rect(25, 25, center: [0, eye_z], corner: 1) }
-  parts_room = cut(parts_plan, depth: 15.5)
-  sketch back_plan on yz(board_x + 0.1) { back = rect(27, 25, center: [0, eye_z + 1]) + rect(27, 6.6, center: [0, eye_z + 11.7]) }
-  back_room = cut(back_plan, depth: 2)
-  sketch socket_plan on yz(board_x + 0.1) { socket = rect(27, 7.5, center: [0, eye_z + 12.3], corner: 1) }
-  socket_room = cut(socket_plan, depth: 14)
-  sketch lead_plan on xz(-9) { lead = polygon([[board_x - 16, 24], [board_x - 6, eye_z + 14.5], [board_x - 1.5, eye_z + 14.5], [board_x - 1.5, 22], [hinge_x + 10, 14], [hinge_x - 4, 14]]) }
+  sketch parts_plan on yz(board_x + 3.6) { parts = rect(27, 32.5, center: [0, eye_z]) }
+  parts_room = cut(parts_plan, depth: 5.8)
+  // Room at the top for the socket, its plug and the bend of the cable
+  sketch socket_plan on yz(board_x + 0.1) { socket = rect(27, 21, center: [0, eye_z + 16.5], corner: 3) }
+  socket_room = cut(socket_plan, depth: board_x - 52)
+  sketch lead_plan on xz(-9) { lead = polygon([[37, 12], [45, 12], [56, 24], [64, 24], [64, 36], [54, 36], [37, 24.5]]) }
   camera_lead = cut(lead_plan, depth: 10.5)
   // Collar for the ring round the eye, which also pulls the two halves together
   sketch collar_plan on yz(79.6) { collar = circle(d: 23, center: [0, eye_z]) }
-  collar = extrude(collar_plan, 6, down: true)
+  collar = extrude(collar_plan, 4.6, down: true)
   sketch lens_plan on yz(130) { lens = circle(d: 17, center: [0, eye_z]) }
   lens_bore = cut(lens_plan, depth: 130 - board_x - 1)
   // Four M3 screws join the halves

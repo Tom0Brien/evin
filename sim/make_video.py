@@ -87,7 +87,7 @@ film = Film(sim)
 sk = Skills(sim, cfg, log=lambda *m: None)
 
 # teach the tray + cooker off camera (what scripts/teach.py does once on the real arm)
-sk.survey(); T = sk.locate_tag(1)
+T = sk.find_tag(1)
 cfg["targets"]["tray"]["offset"] = (np.linalg.inv(T) @ np.append(sim.d.body("tray").xpos + [0, 0, 0.012], 1))[:3].tolist()
 teach_cooker(sim, sk)
 mujoco.mj_resetDataKeyframe(sim.m, sim.d, 0); sim._cmd = None; mujoco.mj_forward(sim.m, sim.d)

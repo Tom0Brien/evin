@@ -4,7 +4,7 @@ part "Forearm" {
   use s = part("servo.part")
   made by print(walls: 4, infill: 20)
   or made by print(process: "SLS"), material "PA12"
-  material "PLA"
+  material "PETG"
   color "#f6f3ec"
 
   param reach: length = 82 in 80..130 "Elbow to wrist"
@@ -24,10 +24,10 @@ part "Forearm" {
   body = extrude(outline_plan, seam + 18.3)
   soft_edge = chamfer(edges(body.end, body.sides), 1.6)
 
-  // Servo pockets, open to the cable side, with a step for the raised middle of the front lid
+  // Servo pockets with small crush ribs that take up the play, open to the cable side, with a step for the raised middle of the front lid
   let elbow_case = [[-s.near - gap, -9.5], [-7.3, -s.half_w - gap], [s.far + gap, -s.half_w - gap], [s.far + gap, s.half_w + gap], [-7.3, s.half_w + gap], [-s.near - gap, 9.5]]
   let wrist_case = [[reach + s.near + gap, 9.5], [reach + 7.3, s.half_w + gap], [reach - s.far - gap, s.half_w + gap], [reach - s.far - gap, -s.half_w - gap], [reach + 7.3, -s.half_w - gap], [reach + s.near + gap, -9.5]]
-  sketch pocket_plan on xz(16.1) { pockets = polygon(elbow_case) + polygon(wrist_case) }
+  sketch pocket_plan on xz(16.1) { pockets = polygon(elbow_case) + polygon(wrist_case) - repeat(circle(r: 0.6), at: [[0, s.half_w + 0.65], [0, -s.half_w - 0.65], [28, s.half_w + 0.65], [28, -s.half_w - 0.65], [reach, s.half_w + 0.65], [reach, -s.half_w - 0.65], [reach - 28, s.half_w + 0.65], [reach - 28, -s.half_w - 0.65]]) }
   pockets = cut(pocket_plan, depth: seam + 17)
   sketch step_plan on xz(17.2) { steps = rect(27, 14.6, center: [21.9, 0]) + rect(27, 14.6, center: [reach - 21.9, 0]) }
   lid_steps = cut(step_plan, depth: 2)

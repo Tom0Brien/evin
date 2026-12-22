@@ -19,8 +19,11 @@ part "Floor plate" {
   sketch peg_plan on floor.top { pegs = repeat(circle(d: 5.4), at: board_holes) }
   pegs = extrude(peg_plan, 3)
   peg_holes = hole(pegs.end, at: board_holes, d: 2.1, depth: 4.6)
-  // Shallow seats for eight stick-on rubber feet
-  foot_seats = hole(floor.bottom, at: ring(center: [0, 0], d: 183, count: 8, start: 22.5 deg), d: 11.6, depth: 0.6)
+  // Two slots for a zip tie that takes the pull off the camera cable
+  sketch tie_plan on floor.top { ties = repeat(rect(3.4, 2), at: [[-62.4, 4.5], [-62.4, -4.5]]) }
+  tie_slots = cut(tie_plan)
+  // Shallow seats for twelve stick-on rubber feet
+  foot_seats = hole(floor.bottom, at: ring(center: [0, 0], d: 185, count: 12, start: 15 deg), d: 11.6, depth: 0.6)
 
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame feet = axis(foot_seats, at: foot_seats.floor)

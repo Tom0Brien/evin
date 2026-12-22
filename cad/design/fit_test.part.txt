@@ -1,17 +1,19 @@
 partdown 2
 // Print this first. It checks the fits that depend on your printer and on your own servos,
-// bearings and camera: servo pocket, horn screws, bearing slot, bearing pin and camera slot.
+// bearings and camera: servo pocket, horn screws, fork width, head coupling, bearing slot, bearing pin and camera slot.
 part "Fit test" {
   use s = part("servo.part")
+  use w = part("wrist.part")
+  use h = part("head.part")
   made by print(walls: 4, infill: 20)
-  material "PLA"
+  material "PETG"
   color "#f6f3ec"
   let g = 0.25
 
   // Tray with the forearm's servo pocket, and the opening for the output horn
   sketch tray_plan on xy { tray = rect(52, 32, center: [-12.5, 0], corner: 3) }
   tray = extrude(tray_plan, 9)
-  sketch pocket_plan on xy(9) { pocket = polygon([[-s.far - g, -s.half_w - g], [7.3, -s.half_w - g], [s.near + g, -9.5], [s.near + g, 9.5], [7.3, s.half_w + g], [-s.far - g, s.half_w + g]]) }
+  sketch pocket_plan on xy(9) { pocket = polygon([[-s.far - g, -s.half_w - g], [7.3, -s.half_w - g], [s.near + g, -9.5], [s.near + g, 9.5], [7.3, s.half_w + g], [-s.far - g, s.half_w + g]]) - repeat(circle(r: 0.6), at: [[0, s.half_w + 0.65], [0, -s.half_w - 0.65], [-28, s.half_w + 0.65], [-28, -s.half_w - 0.65]]) }
   pocket = cut(pocket_plan, depth: 7)
   sketch rib_plan on xy(2.01) { rib = rect(27, 14.6, center: [-21.9, 0]) }
   rib_room = cut(rib_plan, depth: 1.1)
@@ -24,6 +26,20 @@ part "Fit test" {
   sketch screw_plan on xy { screws = repeat(circle(d: 3.3), at: grid(center: [30, 0], count: [2, 2], step: [9.9, 9.9])) + circle(d: 7.4, center: [30, 0]) }
   screws = cut(screw_plan)
 
+  // Fork: a servo with both horns on must slide into this gap, as it does into the wrist and the lower bill
+  let fork = s.horn_front + s.horn_rear + w.slide
+  sketch fork_plan on xy { fork_block = rect(fork + 9, 15, center: [-12.5, -22.5], corner: 2) }
+  fork_block = extrude(fork_plan, 14)
+  sketch gap_plan on xy(14) { gap = rect(fork, 20, center: [-12.5, -25.5]) }
+  fork_gap = cut(gap_plan, depth: 11)
+  // Seat of the head coupling: its flange must drop in and not turn
+  sketch seat_plan on xy { seat = rect(34, 34, center: [29.8, -29], corner: 3) }
+  coupling_block = extrude(seat_plan, 7)
+  sketch flange_plan on xy(7) { flange = circle(r: h.flange_r, center: [29.8, -29]) & rect(2 * h.flange_r + 4, 2 * h.flat_y, center: [29.8, -29]) }
+  coupling_seat = cut(flange_plan, depth: h.flange_x - h.lip_x)
+  sketch neck_plan on xy { neck = circle(r: h.hub_r, center: [29.8, -29]) }
+  coupling_neck = cut(neck_plan)
+
   // Block with the slot for a 6800ZZ bearing, the half-round seat for its pin, and the camera board's slot
   sketch block_plan on xy { block = rect(82.5, 14, center: [2.75, 22.5], corner: 3) }
   block = extrude(block_plan, 14)
@@ -33,5 +49,5 @@ part "Fit test" {
   sketch board_plan on xy(14) { board = rect(32.5, 1.9, center: [-15, 22.5]) }
   board_slot = cut(board_plan, depth: 10)
 
-  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
 }

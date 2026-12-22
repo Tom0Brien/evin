@@ -45,6 +45,12 @@ part "Base" {
   sketch pillar_plan on xy(3) { pillars = turn(spin(rect(12.5, 25, center: [36.5, 0]), count: 4), 45 deg) }
   pillars = extrude(pillar_plan, roller_z - 3)
 
+  // Fences between the bearings and the cable loop. The two behind the servo carry the posts that stop the turning.
+  sketch fence_plan on xy(3) { fences = turn(spin(rect(3.6, 21, center: [27.8, 0]), count: 4), 45 deg) }
+  fences = extrude(fence_plan, top_z - 6.3)
+  sketch post_plan on xy(3) { posts = turn(rect(3.6, 13.7, center: [27.8, -3.65]), -45 deg) + turn(rect(3.6, 13.7, center: [27.8, 3.65]), 225 deg) }
+  posts = extrude(post_plan, top_z - 3.3)
+
   // Pocket for the servo. It stands on two ledges, and the horn stays above the sleeve.
   sketch servo_plan on xy(top_z) { servo = polygon([[-s.half_w - 0.25, -s.far - 0.25], [s.half_w + 0.25, -s.far - 0.25], [s.half_w + 0.25, 7.3], [9.5, s.near + 0.25], [-9.5, s.near + 0.25], [-s.half_w - 0.25, 7.3]]) }
   servo_pocket = cut(servo_plan, depth: top_z - servo_z + s.rear_lid)
@@ -55,10 +61,11 @@ part "Base" {
     rib = rect(19.4, 11, center: [0, -24.5])
   }
   wire_room = cut(wire_plan, depth: 20)
-  sketch duct_plan on xy(13) { duct = rect(92, 7, center: [-20, -s.plug_x], corner: 2) }
+  sketch duct_plan on xy(13) { duct = rect(76, 7, center: [-28, -s.plug_x], corner: 2) }
   wire_duct = cut(duct_plan, depth: 14)
-  sketch riser_plan on xy(20) { riser = rect(9, 10, center: [21.5, -12.5], corner: 2) }
-  cable_riser = cut(riser_plan, depth: 21)
+  // Doorway straight ahead of the turret's cable hole, so that the loop winds the same way left and right
+  sketch door_plan on xz(-6) { door = polygon([[-8.5, 6], [8.5, 6], [8.5, 8.5], [4, 13], [-4, 13], [-8.5, 8.5]]) }
+  cable_door = cut(door_plan, depth: 10)
 
   // Slots for four 6800ZZ bearings (10 x 19 x 5) and half-round seats for their pins
   sketch roller_plan on xy(top_z) { slots = turn(spin(rect(5.5, 20.4, center: [roller_r, 0]), count: 4), 45 deg) }

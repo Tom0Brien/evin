@@ -62,7 +62,7 @@ PRIM = {
 # collision-free ranges, checked by cad/verify.py (each joint swept with the real meshes and servos).
 # gripper: 0 = bills shut, + = the lower bill drops open.
 # wrist_roll: + turns the head clockwise as seen by Evin.
-LIMITS = {"base_yaw": (-150, 150), "shoulder_pitch": (-15, 195), "elbow_pitch": (-105, 105),
+LIMITS = {"base_yaw": (-120, 120), "shoulder_pitch": (-15, 195), "elbow_pitch": (-105, 105),
           "wrist_pitch": (-105, 60), "wrist_roll": (-90, 90), "gripper": (0, 60)}
 
 # colour schemes: the print files are the same, only the filament (and so the sim/twin look) differs

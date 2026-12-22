@@ -4,7 +4,7 @@ part "Neck, drive side" {
   use s = part("servo.part")
   made by print(walls: 4, infill: 20)
   or made by print(process: "SLS"), material "PA12"
-  material "PLA"
+  material "PETG"
   color "#f6f3ec"
 
   param reach: length = 130 in 100..140 "Shoulder to elbow"

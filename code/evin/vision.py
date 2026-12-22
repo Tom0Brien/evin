@@ -61,8 +61,9 @@ def find_objects(img, colours=None, min_area=250):
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
         n, lab, stats, cent = cv2.connectedComponentsWithStats(mask)
         for i in range(1, n):
-            # Evin's own coral bill pokes into the bottom of the picture: ignore blobs touching that edge
-            if stats[i, cv2.CC_STAT_TOP] + stats[i, cv2.CC_STAT_HEIGHT] >= img.shape[0] - 2:
+            # a blob that touches the picture's edge is cut off, so its outline is wrong: another look sees all of it
+            x, y, w, h = stats[i, :4]
+            if x <= 1 or y <= 1 or x + w >= img.shape[1] - 1 or y + h >= img.shape[0] - 1:
                 continue
             if stats[i, cv2.CC_STAT_AREA] >= min_area:
                 cs, _ = cv2.findContours((lab == i).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)

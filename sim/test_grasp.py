@@ -41,7 +41,7 @@ if __name__ == "__main__":
                                 continue
                             sim.sleep(0.5); ok += sim.object_pos("cube_red")[2] > 0.04
             print(f"{'long  ' if long else 'square'} block, {'head turned to match' if twist else 'head kept straight  '}: held {ok} of {n}", flush=True)
-    sk.survey(); T = sk.locate_tag(cfg["targets"]["tray"]["tag"])
+    T = sk.find_tag(cfg["targets"]["tray"]["tag"])
     cfg["targets"]["tray"]["offset"] = (np.linalg.inv(T) @ np.append(d.body("tray").xpos + [0, 0, 0.012], 1))[:3].tolist()
     ok = 0; cases = [(0.14, 0.03, 60), (0.13, 0.06, -50), (0.15, 0.0, 90), (0.11, 0.09, 15), (0.145, 0.05, -20), (0.12, 0.08, 100)]
     for x, y, yaw in cases:

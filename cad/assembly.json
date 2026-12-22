@@ -36,7 +36,7 @@
    50.4
   ],
   "lens": [
-   121.9,
+   116.0,
    15.0
   ],
   "lower_bill": [
@@ -47,9 +47,9 @@
    24.5
   ],
   "pads": [
-   91.5,
-   8,
-   22.5,
+   92.5,
+   12,
+   15.0,
    11.0
   ]
  },
@@ -59,7 +59,7 @@
    "file": "stl/base.stl",
    "link": "base_link",
    "colour": "white",
-   "grams": 256.0,
+   "grams": 270.0,
    "printed": true,
    "to_link": [
     [
@@ -346,41 +346,13 @@
      1.0,
      0.0,
      0.0,
-     84.534977
+     89.348139
     ],
     [
      0.0,
      -1.0,
      0.0,
-     35.015534
-    ],
-    [
-     0.0,
-     0.0,
-     -1.0,
-     2.6
-    ]
-   ]
-  },
-  {
-   "part": "rubber_pad",
-   "file": "cad/ref/rubber_pad.stl",
-   "link": "base_link",
-   "colour": "rubber",
-   "grams": 0.3,
-   "printed": false,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     35.015534
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     84.534977
+     23.940762
     ],
     [
      0.0,
@@ -402,41 +374,13 @@
      1.0,
      0.0,
      0.0,
-     -35.015534
+     65.407377
     ],
     [
      0.0,
      -1.0,
      0.0,
-     84.534977
-    ],
-    [
-     0.0,
-     0.0,
-     -1.0,
-     2.6
-    ]
-   ]
-  },
-  {
-   "part": "rubber_pad",
-   "file": "cad/ref/rubber_pad.stl",
-   "link": "base_link",
-   "colour": "rubber",
-   "grams": 0.3,
-   "printed": false,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     -84.534977
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     35.015534
+     65.407377
     ],
     [
      0.0,
@@ -458,41 +402,13 @@
      1.0,
      0.0,
      0.0,
-     -84.534977
+     23.940762
     ],
     [
      0.0,
      -1.0,
      0.0,
-     -35.015534
-    ],
-    [
-     0.0,
-     0.0,
-     -1.0,
-     2.6
-    ]
-   ]
-  },
-  {
-   "part": "rubber_pad",
-   "file": "cad/ref/rubber_pad.stl",
-   "link": "base_link",
-   "colour": "rubber",
-   "grams": 0.3,
-   "printed": false,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     -35.015534
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     -84.534977
+     89.348139
     ],
     [
      0.0,
@@ -514,13 +430,13 @@
      1.0,
      0.0,
      0.0,
-     35.015534
+     -23.940762
     ],
     [
      0.0,
      -1.0,
      0.0,
-     -84.534977
+     89.348139
     ],
     [
      0.0,
@@ -542,13 +458,209 @@
      1.0,
      0.0,
      0.0,
-     84.534977
+     -65.407377
     ],
     [
      0.0,
      -1.0,
      0.0,
-     -35.015534
+     65.407377
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     -89.348139
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     23.940762
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     -89.348139
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -23.940762
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     -65.407377
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -65.407377
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     -23.940762
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -89.348139
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     23.940762
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -89.348139
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     65.407377
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -65.407377
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     89.348139
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -23.940762
     ],
     [
      0.0,
@@ -731,7 +843,7 @@
    "file": "stl/turret.stl",
    "link": "turntable_link",
    "colour": "white",
-   "grams": 44.0,
+   "grams": 67.0,
    "printed": true,
    "to_link": [
     [
@@ -744,7 +856,7 @@
      0.0,
      1.0,
      0.0,
-     0.002832
+     0.005831
     ],
     [
      0.0,
@@ -759,7 +871,7 @@
    "file": "stl/neck_drive.stl",
    "link": "upper_arm_link",
    "colour": "white",
-   "grams": 49.0,
+   "grams": 50.0,
    "printed": true,
    "to_link": [
     [
@@ -815,7 +927,7 @@
    "file": "stl/button.stl",
    "link": "upper_arm_link",
    "colour": "orange",
-   "grams": 2.0,
+   "grams": 1.0,
    "printed": true,
    "to_link": [
     [
@@ -843,7 +955,7 @@
    "file": "stl/button.stl",
    "link": "upper_arm_link",
    "colour": "orange",
-   "grams": 2.0,
+   "grams": 1.0,
    "printed": true,
    "to_link": [
     [
@@ -871,7 +983,7 @@
    "file": "stl/forearm.stl",
    "link": "forearm_link",
    "colour": "white",
-   "grams": 39.0,
+   "grams": 40.0,
    "printed": true,
    "to_link": [
     [
@@ -899,7 +1011,7 @@
    "file": "stl/forearm_cover.stl",
    "link": "forearm_link",
    "colour": "white",
-   "grams": 7.0,
+   "grams": 8.0,
    "printed": true,
    "to_link": [
     [
@@ -927,7 +1039,7 @@
    "file": "stl/wrist.stl",
    "link": "wrist_link",
    "colour": "white",
-   "grams": 53.0,
+   "grams": 54.0,
    "printed": true,
    "to_link": [
     [
@@ -940,13 +1052,13 @@
      0.0,
      1.0,
      0.0,
-     -1.55
+     1.65
     ],
     [
      1.0,
      0.0,
      0.0,
-     17.717485
+     17.704569
     ]
    ]
   },
@@ -955,7 +1067,7 @@
    "file": "stl/button.stl",
    "link": "wrist_link",
    "colour": "orange",
-   "grams": 2.0,
+   "grams": 1.0,
    "printed": true,
    "to_link": [
     [
@@ -1011,14 +1123,14 @@
    "file": "stl/head_drive.stl",
    "link": "head_link",
    "colour": "white",
-   "grams": 46.0,
+   "grams": 47.0,
    "printed": true,
    "to_link": [
     [
      0.0,
      1.0,
      0.0,
-     88.192711
+     86.500198
     ],
     [
      0.0,
@@ -1030,7 +1142,7 @@
      -1.0,
      0.0,
      0.0,
-     8.497566
+     8.006065
     ]
    ]
   },
@@ -1039,14 +1151,14 @@
    "file": "stl/head_cable.stl",
    "link": "head_link",
    "colour": "white",
-   "grams": 44.0,
+   "grams": 45.0,
    "printed": true,
    "to_link": [
     [
      0.0,
      1.0,
      0.0,
-     88.192879
+     86.500198
     ],
     [
      0.0,
@@ -1058,7 +1170,7 @@
      1.0,
      0.0,
      0.0,
-     8.498474
+     8.006035
     ]
    ]
   },
@@ -1207,14 +1319,14 @@
    "file": "cad/ref/camera.stl",
    "link": "head_link",
    "colour": "dark",
-   "grams": 14,
+   "grams": 8,
    "printed": false,
    "to_link": [
     [
      0.0,
      0.0,
      1.0,
-     93.65
+     110.95
     ],
     [
      0.0,
@@ -1227,6 +1339,34 @@
      0.0,
      0.0,
      15.0
+    ]
+   ]
+  },
+  {
+   "part": "stop_screw",
+   "file": "cad/ref/stop_screw.stl",
+   "link": "turntable_link",
+   "colour": "steel",
+   "grams": 0.9,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     28.5
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
     ]
    ]
   },

@@ -52,8 +52,7 @@ def main():
     results = {}
 
     # tray target: what scripts/teach.py stores after you hover the beak over the tray
-    sk.survey()
-    T = sk.locate_tag(cfg["targets"]["tray"]["tag"])
+    T = sk.find_tag(cfg["targets"]["tray"]["tag"])
     cfg["targets"]["tray"]["offset"] = (np.linalg.inv(T) @ np.append(sim.d.body("tray").xpos + [0, 0, 0.012], 1))[:3].round(4).tolist()
 
     print("\n=== 1. tidy up")

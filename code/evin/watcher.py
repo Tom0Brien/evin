@@ -112,6 +112,7 @@ class Brain:
                          for n, w in cfg["watchers"].items() if n in classifiers}
         self.busy = threading.Lock()
         self.task = None
+        self.overheated = False          # set by evin.heat.HeatGuard
         self._stop = threading.Event()
 
     def log(self, msg, level="info"):
@@ -130,6 +131,9 @@ class Brain:
         """Start a skill in the background (the web app calls this). False if busy."""
         if getattr(self, "estopped", False):
             self.log(f"{name} refused: E-STOP is pressed", "warn")
+            return False
+        if self.overheated and name != "home":
+            self.log(f"{name} refused: a servo is too hot. Press Home and wait.", "warn")
             return False
         if not self.busy.acquire(blocking=False):
             return False

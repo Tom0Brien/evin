@@ -10,6 +10,8 @@ part "Lower bill" {
   color "#ff8a2e"
 
   param arm: length = 6.2 in 5..7 "Thickness of the arms"
+  // why: the arms slide over both horns, so they need a little room. Take out the horn's middle screw first.
+  param slide: length = 0.25 in 0.1..0.5 "Room to slide onto the horns"
   let hx = h.hinge_x
   let hz = h.hinge_z
   let top = h.grip_z - 0.4
@@ -32,7 +34,7 @@ part "Lower bill" {
 
   // Flat inner faces that lie on the two horns, clear of the head between them
   sketch fork_plan on xz(s.horn_front) { fork = polygon([[0, -60], [62, -60], [62, 40], [0, 40]]) }
-  fork = cut(fork_plan, depth: s.horn_front + s.horn_rear)
+  fork = cut(fork_plan, depth: s.horn_front + s.horn_rear + slide)
 
   sketch root_plan on xz(18.35) { root = polygon([[40, top], [130, top], [130, 40], [40, 40]]) }
   root_room = cut(root_plan, depth: 36.7)

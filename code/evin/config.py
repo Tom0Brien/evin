@@ -7,20 +7,25 @@ DEFAULTS = {
     "servos": {
         # STS3215 bus id, encoder count at joint zero, direction (+1/-1), safe limits (deg).
         # Fill in with scripts/setup_servos.py (ids) and scripts/calibrate.py (zero/sign).
-        "base_yaw":       {"id": 1, "zero": 2048, "sign": 1, "min": -150, "max": 150},
-        "shoulder_pitch": {"id": 2, "zero": 2048, "sign": 1, "min": -15, "max": 195},
-        "elbow_pitch":    {"id": 3, "zero": 2048, "sign": 1, "min": -105, "max": 105},
-        "wrist_pitch":    {"id": 4, "zero": 2048, "sign": 1, "min": -105, "max": 60},
-        "wrist_roll":     {"id": 5, "zero": 2048, "sign": 1, "min": -90, "max": 90},
+        # torque_limit is in 1/1000 of the servo's stall torque. The printed parts are checked for these (see README).
+        "base_yaw":       {"id": 1, "zero": 2048, "sign": 1, "min": -120, "max": 120, "torque_limit": 500},
+        "shoulder_pitch": {"id": 2, "zero": 2048, "sign": 1, "min": -15, "max": 195, "torque_limit": 750},
+        "elbow_pitch":    {"id": 3, "zero": 2048, "sign": 1, "min": -105, "max": 105, "torque_limit": 750},
+        "wrist_pitch":    {"id": 4, "zero": 2048, "sign": 1, "min": -105, "max": 60, "torque_limit": 600},
+        "wrist_roll":     {"id": 5, "zero": 2048, "sign": 1, "min": -90, "max": 90, "torque_limit": 500},
         "gripper":        {"id": 6, "zero": 2048, "sign": 1, "min": 0, "max": 60, "torque_limit": 350},
         "port": "/dev/ttyACM0", "baud": 1000000, "acceleration": 40, "max_speed_deg_s": 90,
+        "max_temp_c": 55,               # a hotter servo pauses the robot: PLA and PETG soften not far above this
     },
     "camera": {"device": 0, "width": 640, "height": 480,
-               "fx": None, "fy": None, "cx": None, "cy": None, "hfov_deg": 75, "dist": [0, 0, 0, 0, 0],
+               "fx": None, "fy": None, "cx": None, "cy": None, "hfov_deg": 63, "dist": [0, 0, 0, 0, 0],
+               "upside_down": True,             # the board sits with its socket at the top of the head
+               "focus": None,                   # None = autofocus; a number locks it (calibrate_camera.py does)
                "rotate_display": "none"},
     "tags": {"dict": "DICT_4X4_50", "size_m": 0.030},
     "skills": {
-        "survey_pose_deg": [-8, 120, -75, -105, 0, 5],
+        "survey_pose_deg": [0, 135, -85, -105, 0, 5],
+        "survey_yaws_deg": [0, -50, 50],   # one picture sees about 70 deg of the desk round Evin: turn the base and look again
         "grasp_pitch_deg": -90,
         "object_height_m": 0.024,       # height of the things you pick (top face is what the camera sees)
         "grasp_z_m": 0.013,             # TCP height when closing (centre of a 24 mm block)

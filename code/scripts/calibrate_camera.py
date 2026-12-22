@@ -20,7 +20,15 @@ from _keys import getch
 ap = argparse.ArgumentParser(); ap.add_argument("--square-mm", type=float, required=True)
 ap.add_argument("--cols", type=int, default=9); ap.add_argument("--rows", type=int, default=6)
 a = ap.parse_args()
-cfg = config.load(); cam = Camera(cfg["camera"]); time.sleep(1)
+cfg = config.load()
+cfg["camera"]["focus"] = None
+cam = Camera(cfg["camera"])
+# Focusing changes the picture's scale a little, so an autofocus camera is locked at one distance and stays there
+print("hold the board about 20 cm from the camera while it focuses..."); time.sleep(4)
+focus = cam.cap.get(cv2.CAP_PROP_FOCUS)
+if focus > 0:
+    cam.cap.set(cv2.CAP_PROP_AUTOFOCUS, 0); cam.cap.set(cv2.CAP_PROP_FOCUS, focus); cfg["camera"]["focus"] = focus
+    print(f"focus locked at {focus:.0f}")
 objp = np.zeros((a.rows * a.cols, 3), np.float32)
 objp[:, :2] = np.mgrid[0:a.cols, 0:a.rows].T.reshape(-1, 2) * a.square_mm / 1000
 obj, img = [], []

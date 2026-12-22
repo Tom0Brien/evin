@@ -4,12 +4,12 @@ part "Forearm cover" {
   use s = part("servo.part")
   made by print(walls: 4, infill: 20)
   or made by print(process: "SLS"), material "PA12"
-  material "PLA"
+  material "PETG"
   color "#f6f3ec"
 
   param reach: length = 82 in 80..130 "Elbow to wrist"
   param end_r: length = 16.6 in 16.4..18 "Radius of the round ends"
-  param ridge_h: length = 12.4 in 11..15 "Height of the cable ridge"
+  param ridge_h: length = 15 in 11..16 "Height of the cable ridge"
   let mid = reach / 2
   let waist = 14.6
   let bow = (mid * mid + waist * waist - end_r * end_r) / (2 * (end_r - waist))

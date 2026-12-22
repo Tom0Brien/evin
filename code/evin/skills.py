@@ -29,6 +29,8 @@ class Skills:
         self.sc = cfg["skills"]
         self.tags = Tags(cfg["tags"]["dict"], cfg["tags"]["size_m"])
         self.holding = None
+        self._looked = 0                 # which of the survey looks came last
+        self._tag_look = {}              # tag id -> the look that saw it last time
 
     # ------------------------------------------------------------ small helpers
     def _mood(self, mood, seconds=None, look=None):
@@ -68,14 +70,44 @@ class Skills:
     def home(self):
         self._mood("idle"); self.r.home(); return {"ok": True}
 
+    def _look_poses(self):
+        base = np.array(self.sc["survey_pose_deg"], float)
+        return [np.radians(base + np.eye(len(base))[0] * yaw) for yaw in self.sc.get("survey_yaws_deg") or [0]]
+
+    def _look(self, i):
+        """Head up high, looking down at one part of the desk."""
+        self.r.arm_to(self._look_poses()[i], settle=0.5)
+        self._looked = i
+
+    def _at_look(self):
+        """Is the arm still where the last look was taken?"""
+        n = 5                                        # the bill doesn't matter
+        return bool(np.abs(self.r.commanded()[:n] - self._look_poses()[self._looked][:n]).max() < np.radians(1))
+
     def survey(self):
-        """Head up high, looking straight down at the desk."""
-        self.r.arm_to(np.radians(self.sc["survey_pose_deg"]), settle=0.5)
+        """Look at the desk. Each further call, while already looking, turns to the next part of it."""
+        self._look((self._looked + 1) % len(self._look_poses()) if self._at_look() else 0)
         return {"ok": True}
 
     def see_objects(self, colours=None):
-        """Objects on the desk as world coordinates (from the survey pose)."""
-        self.survey()
+        """Objects on the desk as world coordinates, put together from every look."""
+        out, looks = [], list(range(len(self._look_poses())))
+        if self._looked in looks and self._at_look():            # start where the head already is
+            looks.remove(self._looked); looks.insert(0, self._looked)
+        for i in looks:
+            self._look(i)
+            for o in self._see_here(colours):
+                # two looks overlap: keep the view of a block that is nearer the middle of its picture
+                twin = next((p for p in out if p["colour"] == o["colour"] and
+                             np.hypot(p["xyz"][0] - o["xyz"][0], p["xyz"][1] - o["xyz"][1]) < 0.015), None)
+                if twin is None:
+                    out.append(o)
+                elif o["off_centre"] < twin["off_centre"]:
+                    out[out.index(twin)] = o
+        return sorted(out, key=lambda o: o["off_centre"])
+
+    def _see_here(self, colours=None):
+        """Objects in the picture from where the head is now."""
         Km, _ = self.r.intrinsics()
         img = self.r.frame()
         q = self.r.joints()
@@ -90,7 +122,7 @@ class Skills:
             long = max(a, b) > LONG * min(a, b)
             if long and a > b:                  # a long block has to be taken across its short side
                 yaw += 90
-            out.append({**o, "xyz": [round(float(x), 4), round(float(y), 4), h / 2], "yaw_deg": round(yaw % (180 if long else 90), 1),
+            out.append({**o, "look": self._looked, "off_centre": round(float(np.hypot(o["u"] - Km[0, 2], o["v"] - Km[1, 2]))), "xyz": [round(float(x), 4), round(float(y), 4), h / 2], "yaw_deg": round(yaw % (180 if long else 90), 1),
                         "long": bool(long), "size_mm": [round(1000 * v) for v in sorted((a, b))]})
         return out
 
@@ -108,6 +140,19 @@ class Skills:
             raise SkillError(f"tag {tag_id} not visible")
         return average_poses(Ts)
 
+    def find_tag(self, tag_id):
+        """Look over the desk until the tag shows, starting where it was last time."""
+        n = len(self._look_poses()); first = self._tag_look.get(tag_id, 0)
+        for i in [first] + [k for k in range(n) if k != first]:
+            self._look(i)
+            try:
+                T = self.locate_tag(tag_id)
+            except SkillError:
+                continue
+            self._tag_look[tag_id] = i
+            return T
+        raise SkillError(f"tag {tag_id} not visible from any look")
+
     def slot_point(self, name, p, slot):
         """Slot `slot` of a place target centred at p: 0, -1, +1, -2, ... x slot_m, across the reach."""
         t = self.cfg["targets"].get(name, {})
@@ -124,8 +169,7 @@ class Skills:
         if t.get("tag") is None:
             p = np.array(t["xyz"], float)
         else:
-            self.survey()
-            T = self.locate_tag(t["tag"])
+            T = self.find_tag(t["tag"])
             p = (T @ np.append(t["offset"], 1))[:3]
         return self.slot_point(name, p, slot)
 
@@ -188,13 +232,14 @@ class Skills:
         return {"ok": ok, "object": o["colour"], "from": o["xyz"], "to": dest.round(4).tolist()}
 
     def pick_at_pixel(self, u, v, target="tray"):
-        """Pick whatever is under pixel (u, v) of the SURVEY image (dashboard click-to-pick)."""
-        self.survey()
+        """Pick whatever is under pixel (u, v) of the picture from the last look (dashboard click-to-pick)."""
+        if not self._at_look():
+            self._look(self._looked)
         Km, _ = self.r.intrinsics()
         p = K.pixel_to_desk(float(u), float(v), self.r.joints(), Km, z_plane=self.sc["object_height_m"])
         if p is None:
             raise SkillError("that pixel doesn't look at the desk")
-        near = min(self.see_objects(), key=lambda o: np.linalg.norm(np.array(o["xyz"][:2]) - p[:2]), default=None)
+        near = min(self._see_here(), key=lambda o: np.linalg.norm(np.array(o["xyz"][:2]) - p[:2]), default=None)
         if near and np.linalg.norm(np.array(near["xyz"][:2]) - p[:2]) < 0.025:      # a block we recognise: use its middle and turn
             self.pick(near["xyz"], near.get("yaw_deg"), near.get("long", False))
         else:

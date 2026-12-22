@@ -4,7 +4,7 @@ assembly "Evin mk2" {
   // Stand
   use base = part("base.part")
   use floor = part("floor.part")
-  use feet = part("foot.part", copies: 8)
+  use feet = part("foot.part", copies: 12)
   use ballast_0 = part("ballast.part")
   use ballast_60 = part("ballast.part")
   use ballast_120 = part("ballast.part")
@@ -13,6 +13,7 @@ assembly "Evin mk2" {
   use adapter = part("adapter.part")
   use base_servo = part("servo.part")
   use rollers = part("roller.part", copies: 4)
+  use stop_screw = part("stop_screw.part")
   use pins = part("pin.part", copies: 4)
   // Arm
   use turret = part("turret.part")
@@ -52,7 +53,8 @@ assembly "Evin mk2" {
   joint rollers_fit = fixed(base.rollers, rollers.middle, same_way: true)
   joint pins_fit = fixed(base.rollers, pins.middle, same_way: true)
 
-  joint yaw = revolute(base.yaw, turret.base, same_way: true, limit: -150..150 deg, at: 0 deg)
+  joint yaw = revolute(base.yaw, turret.base, same_way: true, limit: -120..120 deg, at: 0 deg)
+  joint stop_fit = fixed(turret.stop, stop_screw.seat, same_way: true)
   joint shoulder_servo_fit = fixed(turret.servo_seat, shoulder_servo.seat, same_way: true)
   joint shoulder = revolute(turret.shoulder, neck_front.shoulder, same_way: true, limit: -15..195 deg, at: 112 deg)
   joint neck_fit = fixed(neck_front.shoulder, neck_rear.shoulder, same_way: true)

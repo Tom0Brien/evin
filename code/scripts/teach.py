@@ -45,7 +45,7 @@ def main(what):
             limp(r)
             input("Now place the beak " + ("ON the switch (unpressed)" if what in cfg["switches"] else "just above the drop spot") + ", press Enter...")
             q = r.read_joints()
-            item["offset"] = (np.linalg.inv(T) @ np.append(K.tcp(q), 1))[:3].round(5).tolist()
+            item["offset"] = (np.linalg.inv(T) @ np.append(K.tcp(q, K.PRESS if what in cfg["switches"] else None), 1))[:3].round(5).tolist()
             if what in cfg["switches"]:
                 item["pitch_deg"] = round(float(np.degrees(q[1] + q[2] + q[3])), 1)
             print(f"  saved offset {np.round(np.array(item['offset'])*1000, 1)} mm in the tag frame")

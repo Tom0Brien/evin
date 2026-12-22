@@ -12,8 +12,8 @@
   <material name="rubber"><color rgba="0.25 0.25 0.27 1"/></material>
 
   <link name="base_link">
-    <inertial><origin xyz="0.007052 -0.000626394 0.0153654"/><mass value="1.27240"/>
-      <inertia ixx="3.3821e-03" ixy="-1.7393e-06" ixz="3.3990e-05" iyy="2.7505e-03" iyz="1.3735e-05" izz="5.8919e-03"/></inertial>
+    <inertial><origin xyz="0.0069385 -0.000607021 0.0154639"/><mass value="1.28760"/>
+      <inertia ixx="3.4074e-03" ixy="-5.3896e-07" ixz="3.5657e-05" iyy="2.7831e-03" iyz="1.3581e-05" izz="5.9427e-03"/></inertial>
     <visual><geometry><mesh filename="base_white.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <visual><geometry><mesh filename="base_orange.stl" scale="0.001 0.001 0.001"/></geometry><material name="orange"/></visual>
     <visual><geometry><mesh filename="base_steel.stl" scale="0.001 0.001 0.001"/></geometry><material name="steel"/></visual>
@@ -22,16 +22,17 @@
     <collision><geometry><mesh filename="hull_base.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="turntable_link">
-    <inertial><origin xyz="-1.94161e-08 0.00018706 0.0194005"/><mass value="0.09900"/>
-      <inertia ixx="5.7568e-05" ixy="1.3253e-11" ixz="5.2295e-11" iyy="5.5569e-05" iyz="-2.2487e-07" izz="4.3893e-05"/></inertial>
+    <inertial><origin xyz="-7.35427e-09 0.000360791 0.017895"/><mass value="0.12290"/>
+      <inertia ixx="7.3164e-05" ixy="3.1162e-11" ixz="8.5150e-12" iyy="6.9792e-05" iyz="6.2142e-08" izz="6.2747e-05"/></inertial>
     <visual><geometry><mesh filename="turntable_white.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="turntable_steel.stl" scale="0.001 0.001 0.001"/></geometry><material name="steel"/></visual>
     <visual><geometry><mesh filename="turntable_horn.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
     <visual><geometry><mesh filename="turntable_dark.stl" scale="0.001 0.001 0.001"/></geometry><material name="dark"/></visual>
     <collision><geometry><mesh filename="hull_turret.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="upper_arm_link">
-    <inertial><origin xyz="0.0650001 -0.00302569 1.57238e-09"/><mass value="0.07500"/>
-      <inertia ixx="2.4330e-05" ixy="1.4758e-10" ixz="-6.4551e-13" iyy="1.4855e-04" iyz="-3.5982e-13" izz="1.6501e-04"/></inertial>
+    <inertial><origin xyz="0.0650001 -0.002503 1.03357e-09"/><mass value="0.07400"/>
+      <inertia ixx="2.3575e-05" ixy="1.5494e-10" ixz="-6.8361e-13" iyy="1.4138e-04" iyz="-1.2634e-12" izz="1.5708e-04"/></inertial>
     <visual><geometry><mesh filename="upper_arm_white.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <visual><geometry><mesh filename="upper_arm_orange.stl" scale="0.001 0.001 0.001"/></geometry><material name="orange"/></visual>
     <visual><geometry><mesh filename="upper_arm_horn.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
@@ -39,16 +40,16 @@
     <collision><geometry><mesh filename="hull_neck_cable.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="forearm_link">
-    <inertial><origin xyz="0.041 0.000670235 1.41003e-10"/><mass value="0.14600"/>
-      <inertia ixx="2.8497e-05" ixy="-5.9577e-12" ixz="1.1319e-15" iyy="1.5810e-04" iyz="-3.1764e-13" izz="1.6485e-04"/></inertial>
+    <inertial><origin xyz="0.041 0.000871615 1.42717e-10"/><mass value="0.14800"/>
+      <inertia ixx="2.9949e-05" ixy="-7.1230e-12" ixz="1.1598e-15" iyy="1.6000e-04" iyz="-3.2166e-13" izz="1.6770e-04"/></inertial>
     <visual><geometry><mesh filename="forearm_white.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <visual><geometry><mesh filename="forearm_dark.stl" scale="0.001 0.001 0.001"/></geometry><material name="dark"/></visual>
     <collision><geometry><mesh filename="hull_forearm.stl" scale="0.001 0.001 0.001"/></geometry></collision>
     <collision><geometry><mesh filename="hull_forearm_cover.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="wrist_link">
-    <inertial><origin xyz="0.0314549 -0.00243713 0.0195926"/><mass value="0.11000"/>
-      <inertia ixx="5.1266e-05" ixy="-4.1542e-06" ixz="-9.9943e-06" iyy="5.4271e-05" iyz="-5.0955e-06" izz="4.7620e-05"/></inertial>
+    <inertial><origin xyz="0.0316251 -0.00194645 0.0198507"/><mass value="0.11000"/>
+      <inertia ixx="5.0936e-05" ixy="-4.0205e-06" ixz="-9.7618e-06" iyy="5.3384e-05" iyz="-4.5626e-06" izz="4.6431e-05"/></inertial>
     <visual><geometry><mesh filename="wrist_white.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <visual><geometry><mesh filename="wrist_orange.stl" scale="0.001 0.001 0.001"/></geometry><material name="orange"/></visual>
     <visual><geometry><mesh filename="wrist_horn.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
@@ -56,8 +57,8 @@
     <collision><origin xyz="0.03665 0.0018 0.0231" rpy="0.00000 0 0"/><geometry><box size="0.0353 0.0436 0.0546"/></geometry></collision>
   </link>
   <link name="head_link">
-    <inertial><origin xyz="0.086519 -0.000165224 0.00988042"/><mass value="0.18300"/>
-      <inertia ixx="9.8487e-05" ixy="-4.5044e-07" ixz="-7.3578e-06" iyy="1.3636e-04" iyz="-5.0308e-07" izz="1.1769e-04"/></inertial>
+    <inertial><origin xyz="0.0860425 -0.000237357 0.00939956"/><mass value="0.17900"/>
+      <inertia ixx="9.7932e-05" ixy="-2.4201e-07" ixz="-5.9870e-06" iyy="1.3513e-04" iyz="-3.0399e-07" izz="1.1752e-04"/></inertial>
     <visual><geometry><mesh filename="head_white.stl" scale="0.001 0.001 0.001"/></geometry><material name="white"/></visual>
     <visual><geometry><mesh filename="head_orange.stl" scale="0.001 0.001 0.001"/></geometry><material name="orange"/></visual>
     <visual><geometry><mesh filename="head_black.stl" scale="0.001 0.001 0.001"/></geometry><material name="black"/></visual>
@@ -72,8 +73,8 @@
     <collision><origin xyz="0.1255 0.00324655 -0.0128789" rpy="-0.72664 0 0"/><geometry><box size="0.022 0.0060208 0.003"/></geometry></collision>
   </link>
   <link name="jaw_link">
-    <inertial><origin xyz="0.0218851 -0.000563088 -0.00333239"/><mass value="0.02100"/>
-      <inertia ixx="6.8531e-06" ixy="-9.1641e-08" ixz="1.0649e-06" iyy="8.6555e-06" iyz="2.0985e-08" izz="1.4460e-05"/></inertial>
+    <inertial><origin xyz="0.0219728 -0.000637397 -0.00333612"/><mass value="0.02100"/>
+      <inertia ixx="6.8491e-06" ixy="-1.1530e-07" ixz="1.0663e-06" iyy="8.6566e-06" iyz="2.0892e-08" izz="1.4458e-05"/></inertial>
     <visual><geometry><mesh filename="jaw_orange.stl" scale="0.001 0.001 0.001"/></geometry><material name="orange"/></visual>
     <visual><geometry><mesh filename="jaw_horn.stl" scale="0.001 0.001 0.001"/></geometry><material name="horn"/></visual>
     <collision><origin xyz="0.0477 -0.0122 -0.0066" rpy="0.00000 0 0"/><geometry><box size="0.0214 0.0154 0.0084"/></geometry></collision>
@@ -83,7 +84,7 @@
   </link>
   <joint name="base_yaw" type="revolute"><parent link="base_link"/><child link="turntable_link"/>
     <origin xyz="0 0 0.0519"/><axis xyz="0 0 1"/>
-    <limit lower="-2.6180" upper="2.6180" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
+    <limit lower="-2.0944" upper="2.0944" effort="2.9" velocity="4.7"/><dynamics damping="0.1" friction="0.03"/>
   </joint>
   <joint name="shoulder_pitch" type="revolute"><parent link="turntable_link"/><child link="upper_arm_link"/>
     <origin xyz="0 0 0.0445"/><axis xyz="0 -1 0"/>
@@ -108,5 +109,5 @@
   <link name="tcp_link"/>
   <joint name="tcp_link_fixed" type="fixed"><parent link="head_link"/><child link="tcp_link"/><origin xyz="0.1265 0 -0.034"/></joint>
   <link name="camera_link"/>
-  <joint name="camera_link_fixed" type="fixed"><parent link="head_link"/><child link="camera_link"/><origin xyz="0.1219 0 0.015"/></joint>
+  <joint name="camera_link_fixed" type="fixed"><parent link="head_link"/><child link="camera_link"/><origin xyz="0.116 0 0.015"/></joint>
 </robot>

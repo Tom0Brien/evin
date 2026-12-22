@@ -1,5 +1,5 @@
 partdown 2
-// rough: only the 42 x 33 mm outline, the 37 x 28 mm holes and the 18.5 mm height are published
+// Outline, holes and height are published. The sockets are read from the photo in the shop, to about half a millimeter.
 part "Servo bus adapter" {
   material "FR4" (density: 0.00185 g/mm3)
   mass 16 g
@@ -8,13 +8,18 @@ part "Servo bus adapter" {
   color "#1c1e22"
   sketch board_plan on xy { board = rect(33, 42, corner: 2) - repeat(circle(d: 2.5), at: grid(center: [0, 0], count: [2, 2], step: [28, 37])) }
   board = extrude(board_plan, 1.6)
-  sketch jack_plan on board.top { jack = rect(14, 9, center: [-10, 9]) }
+  // Power and USB face out of the tail
+  sketch jack_plan on board.top { jack = rect(14, 9.4, center: [-11, 11.2], corner: 0.5) }
   jack = extrude(jack_plan, 11)
-  sketch usb_plan on board.top { usb = rect(7.4, 9, center: [-13.2, -8]) }
+  sketch clamp_plan on board.top { clamp = rect(7.4, 7.6, center: [-14.2, -0.4]) }
+  clamp = extrude(clamp_plan, 10)
+  sketch usb_plan on board.top { usb = rect(8, 9, center: [-14, -11.7]) }
   usb = extrude(usb_plan, 3.2)
-  sketch header_plan on board.top { headers = repeat(rect(6, 8), at: [[12, 6], [12, -6]]) }
+  // Two servo sockets on the inner edge
+  sketch header_plan on board.top { headers = repeat(rect(5.4, 9.6), at: [[14, 9.3], [14, -1.9]]) }
   headers = extrude(header_plan, 7)
   color headers.sides + headers.end "#efece2"
+  color clamp.sides + clamp.end "#4f9e63"
   color usb.sides + usb.end "#b9bec6"
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

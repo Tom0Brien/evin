@@ -1,5 +1,6 @@
 partdown 2
 // Big round eye: presses over the collar that both head halves form, and holds the face together.
+// The black funnel in the middle opens wider than the camera sees, and hides the white bore.
 part "Eye" {
   made by print(walls: 4, infill: 100)
   or made by print(process: "resin"), material "Tough resin" (density: 0.00118 g/mm3)
@@ -8,7 +9,7 @@ part "Eye" {
   param collar_d: length = 23.2 in 23..23.6 "Inside diameter"
   param outer_d: length = 40 in 36..41 "Outside diameter"
   sketch section on xz {
-    ring = path([collar_d / 2, 0.2], line([outer_d / 2 - 0.6, 0.2]), line([outer_d / 2, 0.8]), line([outer_d / 2, 2.2]), arc([12.4, 6.6], radius: 11, way: ccw), line([11.2, 6.6]), line([7, 4.8]), line([7, 4.4]), line([collar_d / 2, 4.4]))
+    ring = path([collar_d / 2, 0.2], line([outer_d / 2 - 0.6, 0.2]), line([outer_d / 2, 0.8]), line([outer_d / 2, 2.2]), arc([12.4, 6.6], radius: 11, way: ccw), line([11.2, 6.6]), line([7.2, 4.8]), line([6.4, 0.2]), line([8.2, 0.2]), line([8.2, 4.4]), line([collar_d / 2, 4.4]))
   }
   ring = revolve(section, axis: y)
   // Seat for the white glint

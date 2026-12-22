@@ -7,7 +7,7 @@ with three cubes, a tray marked with an ArUco tag, and a rice cooker whose COOK 
 The same scene.xml (plus robot/meshes and robot/*.png) is what the web app loads into
 MuJoCo-WASM in the browser.
 """
-import os
+import os, sys
 import xml.etree.ElementTree as ET
 import cv2
 import mujoco
@@ -15,6 +15,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 URDF = os.path.join(HERE, "robot", "evin.urdf")
+sys.path.insert(0, os.path.join(HERE, "..", "code"))
+from evin.config import DEFAULTS as CONFIG
 
 CUBE = 0.024
 # where each block lies, and how it is turned (deg)
@@ -26,6 +28,9 @@ TRAY_TAG_X = TRAY_HALF + 0.040      # tag beyond its outer wall, far enough that
 TRAY_TAG_ID = 1
 COOKER_POS = (-0.0411, 0.4114)       # cooker centre; it is turned so its front faces the robot (lever ~275 mm from the base axis)
 LEVER_UP, LEVER_DOWN, LATCH_AT = np.radians(18), np.radians(-12), np.radians(-8)
+# Contact as hard as plastic on wood: a bill that squeezes a 12 g block must not sink into it (MuJoCo's default does, by
+# millimetres, because it scales the stiffness with the lighter body's mass)
+HARD = ("0.0021 1", "0.99 0.9999 0.0002")
 TAG_SIZE = 0.030                    # black square of the printed tags (m)
 COOKER_TAG_ID = 0
 
@@ -60,7 +65,7 @@ def build(out="scene.xml"):
 
     comp = root.find("compiler")
     comp.set("meshdir", "robot/meshes/"); comp.set("texturedir", "robot/")
-    sub(root, "option", timestep="0.002", integrator="implicitfast", cone="elliptic", impratio="10")
+    sub(root, "option", timestep="0.001", integrator="implicitfast", cone="elliptic", impratio="10")
     vis = sub(root, "visual")
     sub(vis, "global", offwidth="1280", offheight="960")
     sub(vis, "headlight", ambient="0.35 0.35 0.35", diffuse="0.35 0.35 0.35", specular="0 0 0")
@@ -86,13 +91,14 @@ def build(out="scene.xml"):
             # collision geom: invisible, collides with the world but not with the robot itself
             g.set("contype", "2"); g.set("conaffinity", "0"); g.set("group", "3"); g.set("rgba", "0.5 0.5 0.5 0")
             if b.get("name") in ("jaw_link", "head_link") and g.get("type") == "box":
-                g.set("friction", "1.2 0.01 0.001"); g.set("condim", "4")
+                g.set("friction", "0.8 0.005 0.0005"); g.set("condim", "4"); g.set("priority", "1")
+                g.set("solref", HARD[0]); g.set("solimp", HARD[1])
     for j in wb.iter("joint"):
         j.set("armature", "0.01")      # 345:1 gearbox -> large reflected rotor inertia
     wb.insert(0, ET.Element("geom", name="desk", type="plane", size="1 1 0.01", material="desk", contype="1", conaffinity="3"))
     wb.insert(0, ET.Element("light", pos="0.3 -0.3 0.9", dir="-0.25 0.3 -1", diffuse="0.45 0.45 0.45", specular="0.1 0.1 0.1", castshadow="true"))
     sub(wb, "camera", name="overview", pos="0.15 0.55 0.40", xyaxes="-0.97 0.24 0 -0.14 -0.56 0.82")
-    sub(names["camera_link"], "camera", name="head", xyaxes="0 -1 0 0 0 1", fovy="75")
+    sub(names["camera_link"], "camera", name="head", xyaxes="0 -1 0 0 0 1", fovy="49.4")
     sub(names["tcp_link"], "site", name="tcp", size="0.003", rgba="1 0.3 0.3 0.6")
 
     # ---- cubes
@@ -100,7 +106,7 @@ def build(out="scene.xml"):
         b = sub(wb, "body", name=f"cube_{n}", pos=f"{x} {y} {CUBE/2}", quat=yaw_quat(yaw))
         sub(b, "freejoint", name=f"cube_{n}")
         sub(b, "geom", type="box", size=f"{CUBE/2} {CUBE/2} {CUBE/2}", rgba=rgba, mass="0.012",
-            friction="1.2 0.01 0.001", condim="4", contype="1", conaffinity="3")
+            friction="0.8 0.005 0.0005", condim="4", contype="1", conaffinity="3", solref=HARD[0], solimp=HARD[1])
     # ---- tray with a tag beside it
     tx, ty = TRAY_POS
     tray = sub(wb, "body", name="tray", pos=f"{tx} {ty} 0", quat=yaw_quat(TRAY_YAW))
@@ -138,9 +144,10 @@ def build(out="scene.xml"):
     for j in JOINTS:
         grip = j == "gripper"
         lo, hi = m.jnt_range[m.joint(j).id]
-        # STS3215: 2.9 N m stall; the gripper is limited to 2 N m (firm enough to carry a block, not crush it)
-        sub(act, "position", name=j, joint=j, kp=6 if grip else 25, kv=0.12 if grip else 0.8,
-            forcerange="-2.0 2.0" if grip else "-2.9 2.9", forcelimited="true",
+        # STS3215: 2.94 N m stall, times the torque limit that code/evin/config.py sets for this joint
+        top = 2.94 * CONFIG["servos"][j]["torque_limit"] / 1000
+        sub(act, "position", name=j, joint=j, kp=12 if grip else 25, kv=0.25 if grip else 0.8,
+            forcerange=f"{-top:.3f} {top:.3f}", forcelimited="true",
             ctrlrange=f"{lo:.4f} {hi:.4f}", ctrllimited="true")
     kf = sub(root, "keyframe")
     nq_robot = len(JOINTS)

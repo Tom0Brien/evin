@@ -39,7 +39,7 @@ def model(steel, load):
     a = np.radians(PAD_A0 + 360 / PADS * np.arange(PADS)); r = PAD_R / 1000
     pads = "".join(f'<geom type="cylinder" size="{PAD_D/2000} .001" pos="{r*np.cos(t):.5f} {r*np.sin(t):.5f} .001" friction="{FRICTION} .01 .0001"/>' for t in a)
     j = lambda n, ax: f'<joint name="{n}" axis="{ax}" damping=".05" armature=".01"/>'
-    act = "".join(f'<position joint="{n}" kp="{k}" kv="{v}" forcerange="-2.9 2.9"/>' for n, k, v in zip(J, (30, 60, 40, 20), (1, 2, 1.4, .6)))
+    act = "".join(f'<position joint="{n}" kp="{k}" kv="{v}" forcerange="-2.2 2.2"/>' for n, k, v in zip(J, (30, 60, 40, 20), (1, 2, 1.4, .6)))
     t = G["TCP"]
     m = mujoco.MjModel.from_xml_string(f'''<mujoco><option timestep=".001" integrator="implicitfast"/><worldbody>
       <geom type="plane" size="2 2 .1" friction="{FRICTION} .01 .0001"/>

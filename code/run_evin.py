@@ -58,6 +58,8 @@ def main():
     if not a.sim:
         from evin.estop import EStop
         EStop(robot, brain, cfg)
+        from evin.heat import HeatGuard
+        HeatGuard(robot, brain, cfg)
     brain.run_skill("home", {})
 
     from webapp.app import create_app
@@ -81,8 +83,7 @@ def _teach_sim(cfg, sim):
     from evin.skills import Skills
     from test_skills import teach_cooker
     sk = Skills(sim, cfg, log=lambda *m: None)
-    sk.survey()
-    T = sk.locate_tag(cfg["targets"]["tray"]["tag"])
+    T = sk.find_tag(cfg["targets"]["tray"]["tag"])
     cfg["targets"]["tray"]["offset"] = (np.linalg.inv(T) @ np.append(sim.d.body("tray").xpos + [0, 0, 0.012], 1))[:3].round(4).tolist()
     teach_cooker(sim, sk)
     mujoco.mj_resetDataKeyframe(sim.m, sim.d, 0)

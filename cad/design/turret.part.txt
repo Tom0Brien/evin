@@ -2,15 +2,15 @@ partdown 2
 // Turret: turns on the base, and holds the shoulder servo upright. The servo drops in from the top.
 part "Turret" {
   use s = part("servo.part")
-  made by print(walls: 4, infill: 20)
+  made by print(walls: 6, infill: 60)
   or made by print(process: "SLS"), material "PA12"
-  material "PLA"
+  material "PETG"
   color "#f6f3ec"
 
   param axis_z: length = 44.5 in 44..60 "Shoulder height above the base"
   param disc_r: length = 45 in 42..46 "Disc radius"
   param disc_t: length = 7 in 6..9 "Disc thickness"
-  param end_r: length = 16.6 in 16.4..18 "Radius of the round top"
+  param end_r: length = 17 in 16.4..18 "Radius of the round top"
   param gap: length = 0.25 in 0.15..0.4 "Gap around the servo"
   let floor_z = axis_z - s.far - gap
 
@@ -23,19 +23,23 @@ part "Turret" {
   }
   house = extrude(house_plan, 35.6)
 
+  // Thicker walls low down, below the sweep of the neck, where the arm's pull is largest
+  sketch skirt_plan on yz(end_r) { skirts = polygon([[-18, 3], [-21.3, 3], [-21.3, 19.5], [-18.3, 22.5], [-18, 22.5]]) + polygon([[17, 3], [20.6, 3], [20.6, 26.4], [17.3, 29.7], [17, 29.7]]) }
+  skirts = extrude(skirt_plan, 2 * end_r, down: true)
+
   // Hood for the cable plugs, open at the top toward the neck
-  sketch hood_plan on xy(3) { hood = polygon([[-11.8, 10], [11.8, 10], [11.8, 29.5], [-11.8, 29.5]], corner: [0, 0, 5, 5]) }
+  sketch hood_plan on xy(3) { hood = polygon([[-11.8, 10], [11.8, 10], [11.8, 32.2], [-11.8, 32.2]], corner: [0, 0, 5, 5]) }
   hood = extrude(hood_plan, axis_z - 11.6 - 3)
 
   // Broad soft foot, so that the arm's pull spreads into the disc
-  foot_round = fillet(edges(disc.top, house + hood, concave), 5)
+  foot_round = fillet(edges(disc.top, house + hood + skirts, concave), 4)
   rim_round = fillet(edges(disc.top, disc.sides), 3)
 
-  // Servo pocket, open at the top, with a step for the raised middle of the front lid
+  // Servo pocket with small crush ribs that take up the play, open at the top, with a step for the raised middle of the front lid
   sketch pocket_plan on xy(axis_z + 20) {
-    pocket = rect(2 * (s.half_w + gap), 32.2)
+    pocket = rect(2 * (s.half_w + gap), 32.2) - repeat(circle(r: 0.6), at: [[s.half_w + 0.65, 9], [s.half_w + 0.65, -9], [-s.half_w - 0.65, 9], [-s.half_w - 0.65, -9]])
     step = rect(14.6, 4, center: [0, -15.2])
-    plugs = rect(20.4, 13, center: [0, 21.4], corner: 3)
+    plugs = rect(20.4, 15.7, center: [0, 22.75], corner: 3)
   }
   pocket = cut(pocket_plan, depth: axis_z + 20 - floor_z)
 
@@ -44,7 +48,7 @@ part "Turret" {
   horn_slots = cut(horn_plan)
 
   // Cables come up through here from the base
-  sketch cable_plan on xy { cable = rect(17, 9, center: [0, 22.8], corner: 3) }
+  sketch cable_plan on xy { cable = rect(17, 8.6, center: [0, 21.2], corner: 2) }
   cable_way = cut(cable_plan)
 
   // Four M3 screws down into the base servo's horn, and room for its middle screw
@@ -53,11 +57,20 @@ part "Turret" {
   horn_screws = hole(disc.bottom, at: grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9]), d: 3.3)
   middle = hole(disc.bottom, at: [0, 0], d: 7.4)
 
-  // M2 screws into the servo's own holes, front and back
-  servo_screws = hole(house.front, at: [[10.25, axis_z - 29], [-10.25, axis_z - 29]], d: 2.3, countersink_d: 4.2, depth: 4)
+  // Stop: an M3 x 10 cap-head screw goes in from below, and its head meets the posts on the base
+  sketch stop_plan on xy(7.6) { pilot = circle(d: 2.6, center: [0, 28.5]) }
+  stop_screw = cut(stop_plan, depth: 10)
+
+  // Four M2 screws into the servo's own holes. The heads of the lower two sit deep in the thick wall.
+  let servo_at = [[10.25, axis_z - 29], [-10.25, axis_z - 29], [10.25, axis_z - 8.3], [-10.25, axis_z - 8.3]]
+  sketch servo_screw_plan on xz(30) { screws = repeat(circle(d: 2.3), at: servo_at) }
+  servo_screws = cut(servo_screw_plan, depth: 15)
+  sketch servo_head_plan on xz(30) { heads = repeat(circle(d: 4.6), at: [[10.25, axis_z - 29], [-10.25, axis_z - 29]]) + repeat(circle(d: 4), at: [[10.25, axis_z - 8.3], [-10.25, axis_z - 8.3]]) }
+  servo_heads = cut(servo_head_plan, depth: 12.2)
 
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame shoulder = place(origin: [0, 0, axis_z], z: [0, -1, 0], x: [1, 0, 0])
+  frame stop = place(origin: [0, 28.5, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame servo_seat = place(origin: [0, 0, axis_z], z: [0, -1, 0], x: [0, 0, 1])
   frame print_bed = place(disc.bottom, at: [0, 0])
 }
