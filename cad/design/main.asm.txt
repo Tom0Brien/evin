@@ -1,5 +1,5 @@
 partdown 2
-// Evin mk2: a desk robot arm shaped like a duckling. Five STS3215 bus servos, a camera for an eye, a bill for a hand.
+// Evin mk2: a desk robot arm shaped like a duckling. Six STS3215 bus servos, a camera for an eye, a bill for a hand.
 assembly "Evin mk2" {
   // Stand
   use base = part("base.part")
@@ -23,7 +23,10 @@ assembly "Evin mk2" {
   use cover = part("forearm_cover.part")
   use elbow_servo = part("servo.part")
   use wrist_servo = part("servo.part")
+  use wrist_fork = part("wrist.part")
+  use twist_servo = part("servo.part")
   // Head
+  use coupling = part("coupling.part")
   use head_cable = part("head.part", half: 0)
   use head_drive = part("head.part", half: 1)
   use beak_servo = part("servo.part")
@@ -57,8 +60,11 @@ assembly "Evin mk2" {
   joint cover_fit = fixed(forearm.elbow, cover.elbow, same_way: true)
   joint elbow_servo_fit = fixed(forearm.elbow_servo, elbow_servo.seat, same_way: true)
   joint wrist_servo_fit = fixed(forearm.wrist, wrist_servo.seat, same_way: true)
-  joint wrist = revolute(forearm.wrist, head_drive.wrist, same_way: true, limit: -95..90 deg, at: -48 deg)
-  joint head_fit = fixed(head_drive.wrist, head_cable.wrist, same_way: true)
+  joint wrist = revolute(forearm.wrist, wrist_fork.wrist, same_way: true, limit: -105..60 deg, at: -48 deg)
+  joint twist_servo_fit = fixed(wrist_fork.roll_servo, twist_servo.seat, same_way: true)
+  joint twist = revolute(wrist_fork.roll, head_drive.roll, same_way: true, limit: -90..90 deg, at: 0 deg)
+  joint head_fit = fixed(head_drive.roll, head_cable.roll, same_way: true)
+  joint coupling_fit = fixed(head_drive.roll, coupling.seat, same_way: true)
   joint beak_servo_fit = fixed(head_drive.servo_seat, beak_servo.seat, same_way: true)
   joint camera_fit = fixed(head_drive.camera, camera.seat, same_way: true)
   joint eye_fit = fixed(head_drive.eye, eye_ring.seat, same_way: true)
@@ -67,7 +73,7 @@ assembly "Evin mk2" {
   joint cheek_cable_fit = fixed(head_cable.cheek_cable, cheek_cable.seat, same_way: true)
   joint bill_fit = fixed(head_drive.bill, bill.seat, same_way: true)
   joint neck_buttons_fit = fixed(neck_front.buttons, neck_buttons.seat, same_way: true)
-  joint wrist_button_fit = fixed(head_drive.button, wrist_button.seat, same_way: true)
+  joint wrist_button_fit = fixed(wrist_fork.button, wrist_button.seat, same_way: true)
   // Opening is negative: the lower beak drops
   joint beak_open = revolute(head_drive.hinge, beak.hinge, same_way: true, limit: -60..0 deg, at: -14 deg)
 }

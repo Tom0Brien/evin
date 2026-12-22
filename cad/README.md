@@ -8,6 +8,7 @@ at the top of each part, for example `reach` in `upper_front.part.txt`.
 |---|---|
 | `upper_front`, `upper_rear` | `neck_drive`, `neck_cable` |
 | `forearm_tray`, `forearm_cover` | `forearm`, `forearm_cover` |
+| `wrist`, `coupling` | same name |
 | `head` (half 1, half 0) | `head_drive`, `head_cable` |
 | `bill`, `beak` | `upper_bill`, `lower_bill` |
 | `eye_ring`, `glint` | `eye`, `eye_glint` |

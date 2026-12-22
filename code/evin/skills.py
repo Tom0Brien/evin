@@ -6,7 +6,7 @@ All motions go through Robot, so the same skills run on the real arm and in MuJo
 import time
 import numpy as np
 from . import kinematics as K
-from .vision import Tags, average_poses, find_objects
+from .vision import Tags, average_poses, block_from_outline, find_objects
 
 SKILLS = {
     "hello": {}, "home": {}, "survey": {},
@@ -17,6 +17,7 @@ SKILLS = {
     # manual control (used by the dashboard's jog panel and the 3D twin; no button of their own)
     "goto": {"q_deg": "list"}, "grip": {"opening": "number"},
 }
+LONG = 1.6       # a block this much longer than wide is taken across its short side
 MANUAL = {"goto", "grip", "pick_at_pixel"}
 
 class SkillError(RuntimeError):
@@ -37,31 +38,31 @@ class Skills:
     def _pitch(self):
         return np.radians(self.sc["grasp_pitch_deg"])
 
-    def _go_above(self, p, h):
+    def _go_above(self, p, h, twist=0.0):
         """Joint move to a safe height over p, then straight down to h above it (beak pointing down)."""
         above = np.array(p) + [0, 0, h]
         high = np.array(p) + [0, 0, max(h, self.sc["safe_height_m"])]
         for target in (high, above):
             try:
-                q = K.ik(target, self._pitch())
+                q = K.ik(target, self._pitch(), twist=twist)
             except ValueError:
-                q = K.ik_best(target)
+                q = K.ik_best(target, twist=twist)
             if target is high:
                 self.r.arm_to(q, speed=np.radians(45) if self.holding else None)   # carry gently
             else:
                 try:
-                    self.r.move_line(high, above, self._pitch(), speed_m_s=0.05)
+                    self.r.move_line(high, above, self._pitch(), speed_m_s=0.05, twist=twist)
                 except ValueError:
                     self.r.arm_to(q)
         return above
 
-    def _vertical(self, p0, p1):
+    def _vertical(self, p0, p1, twist=0.0):
         pitch = self._pitch()
         try:
-            self.r.move_line(p0, p1, pitch, speed_m_s=0.025)
+            self.r.move_line(p0, p1, pitch, speed_m_s=0.025, twist=twist)
         except ValueError:
             # fall back to the best pitch that reaches the lower point
-            q = K.ik_best(p1); self.r.arm_to(q, settle=0.2)
+            q = K.ik_best(p1, twist=twist); self.r.arm_to(q, settle=0.2)
 
     # ------------------------------------------------------------ looking
     def home(self):
@@ -79,25 +80,18 @@ class Skills:
         img = self.r.frame()
         q = self.r.joints()
         out = []
+        cam, h = K.camera_pose(q)[:3, 3], self.sc["object_height_m"]
         for o in find_objects(img, colours):
-            p = K.pixel_to_desk(o["u"], o["v"], q, Km, z_plane=self.sc["object_height_m"])
-            if p is not None:
-                # the blob includes the block's near side, which drags its centre towards the camera
-                # by half the side's projected length: undo that
-                C = K.camera_pose(q)[:3, 3]
-                h = self.sc["object_height_m"]
-                away = p[:2] - C[:2]
-                dist = np.linalg.norm(away)
-                if dist > 1e-3 and C[2] > h:
-                    p[:2] += away / dist * (dist - h / 2) * h / (2 * C[2])
-                p[2] = h / 2
-                # which way the block is turned: its outline, projected onto the desk
-                c = [K.pixel_to_desk(u, v, q, Km, z_plane=self.sc["object_height_m"]) for u, v in o["box"]]
-                yaw = None
-                if all(x is not None for x in c):
-                    e = max((c[1] - c[0], c[2] - c[1]), key=lambda v: np.hypot(v[0], v[1]))
-                    yaw = float(np.degrees(np.arctan2(e[1], e[0])) % 90)
-                out.append({**{k: v for k, v in o.items() if k != "box"}, "xyz": p.round(4).tolist(), "yaw_deg": yaw})
+            foot = [K.pixel_to_desk(u, v, q, Km) for u, v in o.pop("outline")]
+            fit = None if any(p is None for p in foot) else block_from_outline(foot, cam, h)
+            if fit is None:
+                continue
+            (x, y), yaw, a, b = fit
+            long = max(a, b) > LONG * min(a, b)
+            if long and a > b:                  # a long block has to be taken across its short side
+                yaw += 90
+            out.append({**o, "xyz": [round(float(x), 4), round(float(y), 4), h / 2], "yaw_deg": round(yaw % (180 if long else 90), 1),
+                        "long": bool(long), "size_mm": [round(1000 * v) for v in sorted((a, b))]})
         return out
 
     def locate_tag(self, tag_id, frames=6):
@@ -136,16 +130,18 @@ class Skills:
         return self.slot_point(name, p, slot)
 
     # ------------------------------------------------------------ manipulation
-    def pick(self, p, yaw_deg=None):        # yaw_deg: reported by see_objects, not needed by this beak
+    def pick(self, p, yaw_deg=None, long=False):
+        """yaw_deg, long: how the block lies (see_objects reports it); the head twists to line the bill up."""
         p = np.array(p, float)
         z = self.sc["grasp_z_m"]
         g = np.array([p[0], p[1], z])
+        twist = 0.0 if yaw_deg is None else K.twist_for(g, yaw_deg, 180.0 if long else 90.0)
         self._mood("focus")
-        above = self._go_above(g, self.sc["approach_m"])
+        above = self._go_above(g, self.sc["approach_m"], twist)
         self.r.gripper(1.0)
-        self._vertical(above, g)
+        self._vertical(above, g, twist)
         self.r.gripper(0.0)
-        self._vertical(g, above)
+        self._vertical(g, above, twist)
         self.holding = p.tolist()
         return {"ok": True}
 
@@ -183,7 +179,7 @@ class Skills:
         o = objs[0]
         self.log(f"picking {o['colour']} object at {np.round(np.array(o['xyz'])*1000)} mm")
         self._mood("look", look=[0, 0.5])
-        self.pick(o["xyz"], o.get("yaw_deg"))
+        self.pick(o["xyz"], o.get("yaw_deg"), o.get("long", False))
         self.place(dest)
         # check: go look again and see whether it's at the target now
         after = self.see_objects([o["colour"]])
@@ -198,7 +194,11 @@ class Skills:
         p = K.pixel_to_desk(float(u), float(v), self.r.joints(), Km, z_plane=self.sc["object_height_m"])
         if p is None:
             raise SkillError("that pixel doesn't look at the desk")
-        self.pick(p)
+        near = min(self.see_objects(), key=lambda o: np.linalg.norm(np.array(o["xyz"][:2]) - p[:2]), default=None)
+        if near and np.linalg.norm(np.array(near["xyz"][:2]) - p[:2]) < 0.025:      # a block we recognise: use its middle and turn
+            self.pick(near["xyz"], near.get("yaw_deg"), near.get("long", False))
+        else:
+            self.pick(p)
         if target == "hold":
             self.survey()
             return {"ok": True, "holding": True}
@@ -270,8 +270,8 @@ class Skills:
     # ------------------------------------------------------------ manual
     def goto(self, q_deg):
         q = np.radians(np.asarray(q_deg, float))
-        if q.shape != (5,) or not np.all(np.isfinite(q)):
-            raise SkillError("goto needs 5 finite joint angles in degrees")
+        if q.shape != (6,) or not np.all(np.isfinite(q)):
+            raise SkillError("goto needs 6 finite joint angles in degrees")
         self.r.move_joints(self.r.clamp(q))
         return {"ok": True, "q_deg": np.degrees(self.r.commanded()).round(1).tolist()}
 
@@ -283,10 +283,10 @@ class Skills:
     def hello(self):
         self._mood("happy", 4)
         q = self.r.commanded()
-        up = np.radians([0, 95, -75, 10, 0]); up[4] = q[4]
+        up = np.radians([0, 105, -75, -20, 0, 0]); up[-1] = q[-1]
         self.r.move_joints(up)
-        for a in (25, -25, 25, -25, 0):
-            w = up.copy(); w[3] = up[3] + np.radians(a * 0.6); w[0] = np.radians(a * 0.3)
+        for a in (22, -22, 22, -22, 0):                     # tilts its head from side to side
+            w = up.copy(); w[4] = np.radians(a); w[0] = np.radians(-a * 0.3)
             self.r.move_joints(w, speed=np.radians(120), settle=0.05)
         self.r.gripper(1.0); self.r.gripper(0.2)
         return {"ok": True}

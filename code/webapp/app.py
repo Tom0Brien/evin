@@ -224,8 +224,8 @@ def create_app(robot, brain, cfg, mode="real", sim=None):
         session(request)
         return {"mode": mode, "joints": list(JOINTS), "moods": list(MOODS),
                 "skills": {k: v for k, v in SKILLS.items() if k not in MANUAL},
-                "limits_deg": [np.degrees(robot.lo[i]).round(1).item() for i in range(5)],
-                "limits_hi_deg": [np.degrees(robot.hi[i]).round(1).item() for i in range(5)],
+                "limits_deg": [np.degrees(robot.lo[i]).round(1).item() for i in range(len(JOINTS))],
+                "limits_hi_deg": [np.degrees(robot.hi[i]).round(1).item() for i in range(len(JOINTS))],
                 "geometry": K.G, "skill_cfg": cfg["skills"], "switches": cfg["switches"], "targets": cfg["targets"],
                 "camera": {"width": cfg["camera"]["width"], "height": cfg["camera"]["height"]}}
 

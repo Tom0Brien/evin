@@ -17,23 +17,33 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 URDF = os.path.join(HERE, "robot", "evin.urdf")
 
 CUBE = 0.024
-CUBES = {"red": ((0.150, 0.050), "0.93 0.33 0.33 1"), "yellow": ((0.105, 0.105), "0.98 0.80 0.25 1"),
-         "teal": ((0.160, -0.030), "0.25 0.72 0.70 1")}
-TRAY_POS = (0.120, -0.120)          # tray centre on the desk
+# where each block lies, and how it is turned (deg)
+CUBES = {"red": ((0.143, 0.046), 48, "0.93 0.33 0.33 1"), "yellow": ((0.098, 0.105), 10, "0.98 0.80 0.25 1"),
+         "teal": ((0.150, -0.014), -30, "0.25 0.72 0.70 1")}
+TRAY_POS, TRAY_YAW = (0.112, -0.112), -45.0     # tray centre on the desk; it is turned so one side faces the base
 TRAY_HALF = 0.055                   # 110 mm tray: room for three blocks side by side
-TRAY_TAG_X = TRAY_HALF + 0.025      # tag just beyond its +x wall
+TRAY_TAG_X = TRAY_HALF + 0.040      # tag beyond its outer wall, far enough that the wall does not hide it
 TRAY_TAG_ID = 1
-COOKER_POS = (-0.0375, 0.3765)       # cooker centre; it is turned so its front faces the robot (lever ~240 mm from the base axis)
+COOKER_POS = (-0.0411, 0.4114)       # cooker centre; it is turned so its front faces the robot (lever ~275 mm from the base axis)
 LEVER_UP, LEVER_DOWN, LATCH_AT = np.radians(18), np.radians(-12), np.radians(-8)
 TAG_SIZE = 0.030                    # black square of the printed tags (m)
 COOKER_TAG_ID = 0
 
-JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "gripper")
-HOME = np.radians([0, 120, -100, -55, 0])      # same as evin.robot.HOME_DEG
+JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "wrist_roll", "gripper")
+HOME = np.radians([0, 128, -98, -58, 0, 0])      # same as evin.robot.HOME_DEG
 
 def tag_png(path, tag_id, px=240):
     d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
     cv2.imwrite(path, cv2.aruco.generateImageMarker(d, tag_id, px))
+
+def yaw_quat(deg):
+    a = np.radians(deg) / 2
+    return f"{np.cos(a):.6f} 0 0 {np.sin(a):.6f}"
+
+def in_tray(p, tray):
+    """Is point p inside the tray centred at `tray`?"""
+    a = np.radians(TRAY_YAW); d = np.asarray(p)[:2] - np.asarray(tray)[:2]
+    return bool(np.all(np.abs([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]] @ d) < TRAY_HALF))
 
 def sub(parent, tag, **kw):
     return ET.SubElement(parent, tag, {k: str(v) for k, v in kw.items()})
@@ -86,14 +96,14 @@ def build(out="scene.xml"):
     sub(names["tcp_link"], "site", name="tcp", size="0.003", rgba="1 0.3 0.3 0.6")
 
     # ---- cubes
-    for n, ((x, y), rgba) in CUBES.items():
-        b = sub(wb, "body", name=f"cube_{n}", pos=f"{x} {y} {CUBE/2}")
+    for n, ((x, y), yaw, rgba) in CUBES.items():
+        b = sub(wb, "body", name=f"cube_{n}", pos=f"{x} {y} {CUBE/2}", quat=yaw_quat(yaw))
         sub(b, "freejoint", name=f"cube_{n}")
         sub(b, "geom", type="box", size=f"{CUBE/2} {CUBE/2} {CUBE/2}", rgba=rgba, mass="0.012",
             friction="1.2 0.01 0.001", condim="4", contype="1", conaffinity="3")
     # ---- tray with a tag beside it
     tx, ty = TRAY_POS
-    tray = sub(wb, "body", name="tray", pos=f"{tx} {ty} 0")
+    tray = sub(wb, "body", name="tray", pos=f"{tx} {ty} 0", quat=yaw_quat(TRAY_YAW))
     a = TRAY_HALF
     sub(tray, "geom", type="box", size=f"{a} {a} 0.002", pos="0 0 0.002", rgba="0.55 0.75 0.95 1", contype="1", conaffinity="3")
     for sx, sy, hx, hy in ((1, 0, 0.003, a), (-1, 0, 0.003, a), (0, 1, a, 0.003), (0, -1, a, 0.003)):
@@ -134,7 +144,7 @@ def build(out="scene.xml"):
             ctrlrange=f"{lo:.4f} {hi:.4f}", ctrllimited="true")
     kf = sub(root, "keyframe")
     nq_robot = len(JOINTS)
-    cube_q = " ".join(f"{x} {y} {CUBE/2} 1 0 0 0" for (x, y), _ in CUBES.values())
+    cube_q = " ".join(f"{x} {y} {CUBE/2} {yaw_quat(yaw)}" for (x, y), yaw, _ in CUBES.values())
     sub(kf, "key", name="home", qpos=" ".join(f"{v:.4f}" for v in HOME) + " " + cube_q + f" {LEVER_UP:.4f}",
         ctrl=" ".join(f"{v:.4f}" for v in HOME))
     ET.indent(root)

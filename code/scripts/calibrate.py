@@ -7,9 +7,11 @@ The servos go limp. Pose the arm by hand in its ZERO pose and press Enter:
   shoulder upper arm level (horizontal)
   elbow    forearm in line with the upper arm
   wrist    head in line with the forearm (face looking straight ahead)
-  gripper  beak just closed
+  twist    (wrist_roll) head upright, eye above the bill
+  gripper  bill just closed
 Then, for each joint, lift/turn it a little by hand in the + direction when asked
-(+ = up for the pitch joints, left/anticlockwise from above for the base, open for the beak)
+(+ = up for the pitch joints, left/anticlockwise from above for the base, clockwise as Evin sees it
+for the twist, so its left cheek goes up, and open for the bill)
 so the script learns each servo's direction. Encoders are absolute, so this survives reboots.
 """
 import os, sys, time

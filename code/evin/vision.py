@@ -65,10 +65,40 @@ def find_objects(img, colours=None, min_area=250):
             if stats[i, cv2.CC_STAT_TOP] + stats[i, cv2.CC_STAT_HEIGHT] >= img.shape[0] - 2:
                 continue
             if stats[i, cv2.CC_STAT_AREA] >= min_area:
-                box = cv2.boxPoints(cv2.minAreaRect(cv2.findNonZero((lab == i).astype(np.uint8))))
+                cs, _ = cv2.findContours((lab == i).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                outline = cv2.convexHull(max(cs, key=cv2.contourArea)).reshape(-1, 2)
                 found.append({"colour": name, "u": float(cent[i][0]), "v": float(cent[i][1]),
-                              "area": int(stats[i, cv2.CC_STAT_AREA]), "box": box.tolist()})
+                              "area": int(stats[i, cv2.CC_STAT_AREA]), "outline": outline.astype(float).tolist()})
     return sorted(found, key=lambda o: -o["area"])
+
+def block_from_outline(pts, cam, h):
+    """Where a box-shaped block of height h lies, from its outline seen by the camera.
+
+    pts: the outline's points projected onto the desk (z = 0), metres; cam: the camera's position.
+    The outline is the block's foot plus its top, thrown outward from the camera by s = cam_z / (cam_z - h). So its
+    edges run along the block's sides, except the short ones that join foot and top.
+    -> (centre xy, direction of side a in deg, length a, length b), or None."""
+    pts = np.asarray(pts, np.float32)[:, :2]
+    if len(pts) < 4 or cam[2] <= h:
+        return None
+    poly = cv2.approxPolyDP((pts * 1000).reshape(-1, 1, 2), 2.0, True).reshape(-1, 2)
+    e = np.roll(poly, -1, 0) - poly
+    length, ang = np.hypot(e[:, 0], e[:, 1]), np.degrees(np.arctan2(e[:, 1], e[:, 0])) % 90
+    off = lambda x: (ang - x + 45) % 90 - 45
+    votes = [(length ** 2 * (np.abs(off(x)) < 6)).sum() for x in ang]       # long edges that agree (mod 90 deg)
+    x = ang[int(np.argmax(votes))]; w = length ** 2 * (np.abs(off(x)) < 6)
+    yaw = x + (off(x) * w).sum() / w.sum()
+    s = cam[2] / (cam[2] - h)
+    centre, size = np.zeros(2), []
+    for a in np.radians([yaw, yaw + 90]):
+        n = np.array([np.cos(a), np.sin(a)]); t = pts @ n; lo, hi, c = t.min(), t.max(), cam[:2] @ n
+        if (lo + hi) / 2 < c:                                             # measure away from the camera
+            n, lo, hi, c = -n, -hi, -lo, -c
+        # near side: the foot's edge, or the top's if the camera is right above; far side: the top's edge
+        far = c + (hi - c) / s
+        near = lo if lo >= c else c + (lo - c) / s
+        size.append(far - near); centre += n * (far + near) / 2
+    return centre, float(yaw), float(size[0]), float(size[1])
 
 # ------------------------------------------------------------------ state classifier
 class StateClassifier:

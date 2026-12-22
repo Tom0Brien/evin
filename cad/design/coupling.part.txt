@@ -1,0 +1,22 @@
+partdown 2
+// Coupling: screws to the twist servo's horn. The two head halves close round its flange, whose flats carry the twist.
+part "Head coupling" {
+  use h = part("head.part")
+  made by print(walls: 5, infill: 60)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+  let hub = h.lip_x - h.horn_x + 0.1
+  sketch hub_plan on xy { hub = circle(r: h.hub_r - 0.2) }
+  hub_disc = extrude(hub_plan, hub)
+  sketch flange_plan on xy(hub) { flange = circle(r: h.flange_r - 0.15) & rect(2 * h.flange_r + 4, 2 * h.flat_y - 0.3) }
+  flange = extrude(flange_plan, h.flange_x - h.lip_x - 0.25)
+  let four = grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9])
+  sketch screw_plan on xy { screws = repeat(circle(d: 3.3), at: four) + circle(d: 7.4) }
+  screws = cut(screw_plan)
+  sketch head_plan on xy(20) { heads = repeat(circle(d: 6.2), at: four) }
+  heads = cut(head_plan, depth: 17)
+  // Same directions as the head's twist frame: z forward, x up
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, 0, hub + h.flange_x - h.lip_x - 0.25], z: [0, 0, 1], x: [1, 0, 0])
+}

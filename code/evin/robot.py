@@ -4,14 +4,14 @@ import threading, time
 import numpy as np
 from . import kinematics as K
 
-JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "gripper")
-HOME_DEG = [0, 120, -100, -55, 0]           # tucked up, face looking forward and a little down
+JOINTS = ("base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "wrist_roll", "gripper")
+HOME_DEG = [0, 128, -98, -58, 0, 0]           # tucked up, face looking forward and a little down
 
 class Robot:
     rate_hz = 50.0
 
     # ---- primitives each back-end implements
-    def command(self, q):        raise NotImplementedError   # 5 joint targets (rad), non-blocking
+    def command(self, q):        raise NotImplementedError   # 6 joint targets (rad), non-blocking
     def joints(self):            raise NotImplementedError   # last commanded / measured (rad)
     def frame(self):             raise NotImplementedError   # latest BGR head-camera image or None
     def intrinsics(self):        raise NotImplementedError   # (K 3x3, dist)
@@ -46,7 +46,7 @@ class Robot:
         with self.lock:
             q0 = self.commanded()
             q1 = self.clamp(np.asarray(q_target, float))
-            n = max(1, int(np.ceil(np.max(np.abs(q1[:4] - q0[:4])) / speed * self.rate_hz)))
+            n = max(1, int(np.ceil(np.max(np.abs(q1[:-1] - q0[:-1])) / speed * self.rate_hz)))
             for t in np.linspace(0, 1, n + 1)[1:]:
                 self._check_stop()
                 # smooth start/stop (cosine ease) - kinder to the gears and looks friendlier
@@ -55,26 +55,26 @@ class Robot:
                 self.sleep(1 / self.rate_hz)
             self.sleep(settle)
 
-    def arm_to(self, q4, speed=None, settle=0.25):
-        q = self.commanded(); q4 = np.asarray(q4, float); q[:len(q4)] = q4
+    def arm_to(self, q_arm, speed=None, settle=0.25):
+        q = self.commanded(); q_arm = np.asarray(q_arm, float); q[:len(q_arm)] = q_arm
         self.move_joints(q, speed, settle)
 
-    def move_line(self, p0, p1, pitch=-np.pi / 2, speed_m_s=0.03, tool=None):
+    def move_line(self, p0, p1, pitch=-np.pi / 2, speed_m_s=0.03, tool=None, twist=0.0):
         with self.lock:
             for p in K.line(p0, p1, step=speed_m_s / self.rate_hz):
                 self._check_stop()
-                q = self.commanded(); q[:4] = K.ik(p, pitch, tool=tool)
+                q = self.commanded(); q[:5] = K.ik(p, pitch, tool=tool, twist=twist)
                 self._send(q)
                 self.sleep(1 / self.rate_hz)
 
     def gripper(self, opening):
         """opening in [0, 1]: 0 = closed tight, 1 = wide open."""
         lo, hi = K.G["GRIP_CLOSED_RAD"], K.G["GRIP_OPEN_RAD"]
-        q = self.commanded(); q[4] = lo + (hi - lo) * float(np.clip(opening, 0, 1))
+        q = self.commanded(); q[-1] = lo + (hi - lo) * float(np.clip(opening, 0, 1))
         with self.lock:
-            q0 = self.commanded()[4]
+            q0 = self.commanded()[-1]
             for t in np.linspace(0, 1, 30)[1:]:          # ~0.6 s: a slow squeeze seats the object against the upper bill
-                qq = q.copy(); qq[4] = q0 + (q[4] - q0) * t
+                qq = q.copy(); qq[-1] = q0 + (q[-1] - q0) * t
                 self._send(qq); self.sleep(0.02)
             self.sleep(0.3)
 
@@ -89,7 +89,7 @@ class Robot:
 
 
 class RealRobot(Robot):
-    """5 x STS3215 on a serial bus (Waveshare Bus Servo Adapter), head USB camera.
+    """6 x STS3215 on a serial bus (Waveshare Bus Servo Adapter), head USB camera.
     Bus servos report their real position and load, so joints() is measured, not assumed."""
     COUNTS = 4096 / (2 * np.pi)
 

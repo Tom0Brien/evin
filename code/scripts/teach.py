@@ -17,7 +17,7 @@ from evin.robot import RealRobot, JOINTS
 from evin.skills import Skills
 
 def limp(r, keep_gripper=True):
-    for j in JOINTS[:4] if keep_gripper else JOINTS:
+    for j in JOINTS[:-1] if keep_gripper else JOINTS:
         r.bus.torque(r.cfg[j]["id"], False)
 
 def stiff(r):

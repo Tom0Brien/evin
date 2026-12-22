@@ -4,7 +4,7 @@
 
 Connect ONE servo at a time to the bus adapter (12 V on, USB to the Pi). The script finds it,
 renames it and centres it (position 2048) so you can fit the horn mid-travel.
-IDs: 1 base, 2 shoulder, 3 elbow, 4 wrist, 5 gripper.
+IDs: 1 base, 2 shoulder, 3 elbow, 4 wrist, 5 head twist (wrist_roll), 6 bill (gripper).
 """
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

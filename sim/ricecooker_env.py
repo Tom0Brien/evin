@@ -83,7 +83,7 @@ class RiceCookerEnv(gym.Env):
         sim.on = False; sim._lights(); sim.d.qpos[sim.lever_adr] = S.LEVER_UP
         kp = self.kp0 * rng.uniform(0.75, 1.25)
         m.actuator_gainprm[:4, 0] = kp; m.actuator_biasprm[:4, 1] = -kp
-        q = sim.commanded(); q[:4] = K.ik(self.start + rng.uniform(-0.01, 0.01, 3), PITCH, tool=K.PRESS); q[4] = K.G["GRIP_OPEN_RAD"]      # bill open: the rigid upper bill presses
+        q = sim.commanded(); q[:5] = K.ik(self.start + rng.uniform(-0.01, 0.01, 3), PITCH, tool=K.PRESS); q[-1] = K.G["GRIP_OPEN_RAD"]      # bill open: the rigid upper bill presses
         sim.d.qpos[sim.qadr] = q; sim._send(q)
         mujoco.mj_forward(m, sim.d)
         self.p = K.tcp(q, K.PRESS)              # commanded target for the upper bill's tip
@@ -99,7 +99,7 @@ class RiceCookerEnv(gym.Env):
         a = np.clip(np.asarray(a, float), -1, 1)
         p = self.p + 0.006 * a
         try:
-            q = sim.commanded(); q[:4] = K.ik(p, PITCH, tool=K.PRESS); sim._send(q); self.p = p
+            q = sim.commanded(); q[:5] = K.ik(p, PITCH, tool=K.PRESS); sim._send(q); self.p = p
         except ValueError:
             pass                                  # unreachable: stay put (small penalty below)
         was_on = sim.on

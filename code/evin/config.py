@@ -10,8 +10,9 @@ DEFAULTS = {
         "base_yaw":       {"id": 1, "zero": 2048, "sign": 1, "min": -150, "max": 150},
         "shoulder_pitch": {"id": 2, "zero": 2048, "sign": 1, "min": -15, "max": 195},
         "elbow_pitch":    {"id": 3, "zero": 2048, "sign": 1, "min": -105, "max": 105},
-        "wrist_pitch":    {"id": 4, "zero": 2048, "sign": 1, "min": -95, "max": 90},
-        "gripper":        {"id": 5, "zero": 2048, "sign": 1, "min": 0, "max": 60, "torque_limit": 350},
+        "wrist_pitch":    {"id": 4, "zero": 2048, "sign": 1, "min": -105, "max": 60},
+        "wrist_roll":     {"id": 5, "zero": 2048, "sign": 1, "min": -90, "max": 90},
+        "gripper":        {"id": 6, "zero": 2048, "sign": 1, "min": 0, "max": 60, "torque_limit": 350},
         "port": "/dev/ttyACM0", "baud": 1000000, "acceleration": 40, "max_speed_deg_s": 90,
     },
     "camera": {"device": 0, "width": 640, "height": 480,
@@ -19,7 +20,7 @@ DEFAULTS = {
                "rotate_display": "none"},
     "tags": {"dict": "DICT_4X4_50", "size_m": 0.030},
     "skills": {
-        "survey_pose_deg": [0, 120, -90, -95, 5],
+        "survey_pose_deg": [-8, 120, -75, -105, 0, 5],
         "grasp_pitch_deg": -90,
         "object_height_m": 0.024,       # height of the things you pick (top face is what the camera sees)
         "grasp_z_m": 0.013,             # TCP height when closing (centre of a 24 mm block)
@@ -30,16 +31,16 @@ DEFAULTS = {
     },
     # slot_m: blocks go side by side (0, -1, +1, ... x slot_m across the robot's reach) so the beak
     # doesn't land on the one before
-    "targets": {"tray": {"tag": 1, "offset": [-0.08, 0.0, 0.012], "slot_m": 0.032}},
+    "targets": {"tray": {"tag": 1, "offset": [-0.095, 0.0, 0.012], "slot_m": 0.032}},
     "switches": {
-        "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 150, -80, -90, 0],
-                   "pitch_deg": -30, "approach_m": 0.03, "depth_m": 0.022,
+        "cooker": {"tag": 0, "offset": None, "observe_pose_deg": [96, 150, -80, -90, 0, 0],
+                   "pitch_deg": -25, "approach_m": 0.03, "depth_m": 0.022,
                    "gripper": 1.0},
     },
     "watchers": {
         # generic "watch a state, act on a change" rules (see evin/watcher.py)
         "cooker": {"enabled": False, "onnx": "models/cooker_state.onnx", "labels": ["off", "on", "unknown"],
-                   "observe_pose_deg": [96, 150, -80, -90, 0], "trigger": {"from": "on", "to": "off"},
+                   "observe_pose_deg": [96, 150, -80, -90, 0, 0], "trigger": {"from": "on", "to": "off"},
                    "action": {"skill": "press_switch", "args": {"name": "cooker"}}, "verify_label": "on",
                    "debounce_s": 4.0, "min_confidence": 0.85, "window_min": 25,
                    "max_actions": 2, "min_gap_s": 120},

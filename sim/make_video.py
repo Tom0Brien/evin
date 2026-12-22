@@ -102,7 +102,7 @@ desk = np.array([0.07, 0.03, 0.06])
 if ONLY == "stills":
     film.start("stills", "Tidy up", lambda t: (desk, 0.62, 200, -28)); film.stop()
     imgs = []
-    for q, view in (([0, 95, -75, 10, 0.3], (np.array([0.05, 0, 0.2]), 0.45, 195, -12)),
+    for q, view in (([0, 105, -75, -20, 18, 0.3], (np.array([0.05, 0, 0.2]), 0.45, 195, -12)),
                     (cfg["skills"]["survey_pose_deg"], (np.array([0.07, 0.03, 0.06]), 0.72, 140, -28)),
                     (cfg["switches"]["cooker"]["observe_pose_deg"], (np.array([0.0, 0.15, 0.1]), 0.55, 158, -16))):
         qq = np.radians(q); sim.d.qpos[sim.qadr] = qq; sim._send(qq); mujoco.mj_forward(sim.m, sim.d)
@@ -113,7 +113,7 @@ if ONLY == "stills":
 # 1. hello
 head = np.array([0.05, 0.0, 0.2])
 film.start("s1_hello", "Hi, I'm Evin", lambda t: (head, 0.45 + 0.01 * t, 195 - 3 * t, -12))
-film.caption = "5 bus servos, one camera eye, a duck-bill gripper"
+film.caption = "6 bus servos, one camera eye, a duck-bill gripper"
 film.hold(0.5); sk.hello(); sim.sleep(0.8); film.stop()
 
 # 2. tidy up (vision -> pick -> place), sped up
@@ -122,13 +122,13 @@ film.speed = 3.0; film.caption = "looking for blocks"
 r = sk.tidy_up("tray")
 import build_scene as S
 tray = sim.d.body("tray").xpos
-n_in = sum(np.all(np.abs(sim.d.body(f"cube_{c}").xpos[:2] - tray[:2]) < S.TRAY_HALF) for c in ("red", "yellow", "teal"))
+n_in = sum(S.in_tray(sim.d.body(f"cube_{c}").xpos, tray) for c in ("red", "yellow", "teal"))
 film.caption = f"done: {n_in} of 3 blocks in the tray"; print("in tray:", n_in)
 sk.home(); sim.sleep(1.0); film.speed = 1.0; film.hold(1.0); film.stop()
 
 # 3. rice cooker: press COOK, then a false OFF and the watcher fixes it
-cook = np.array([-0.01, 0.17, 0.13])
-film.start("s3_cooker", "Rice cooker watch", lambda t: (cook, 0.78, 158 - 0.3 * t, -16))
+cook = np.array([-0.015, 0.19, 0.13])
+film.start("s3_cooker", "Rice cooker watch", lambda t: (cook, 0.84, 158 - 0.3 * t, -16))
 film.speed = 1.5; film.caption = "pressing COOK"
 sk.press_switch("cooker"); film.caption = "cooking (red light)"; sim.sleep(1.0)
 cfg["watchers"]["cooker"].update(debounce_s=0.0, min_gap_s=0)

@@ -7,7 +7,7 @@ part "Forearm cover" {
   material "PLA"
   color "#f6f3ec"
 
-  param reach: length = 110 in 100..130 "Elbow to wrist"
+  param reach: length = 82 in 80..130 "Elbow to wrist"
   param end_r: length = 16.6 in 16.4..18 "Radius of the round ends"
   param ridge_h: length = 12.4 in 11..15 "Height of the cable ridge"
   let mid = reach / 2

@@ -14,8 +14,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = json.load(open(os.path.join(HERE, "..", "cad", "assembly.json")))
 G = json.load(open(os.path.join(HERE, "..", "code", "evin", "geometry.json")))
+HINGE = [A["geometry_mm"]["hinge"][0] / 1000, 0, (A["geometry_mm"]["hinge"][1] + A["geometry_mm"]["twist_z"]) / 1000]
 PAD_R, PADS, PAD_A0, PAD_D = A["geometry_mm"]["pads"]
-J = ["base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch"]
+J = ["base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch"]       # the twist stays at 0
 FRICTION = 0.6                      # rubber pads on a smooth desk, on the low side
 
 def links(steel):
@@ -46,9 +47,9 @@ def model(steel, load):
       <body pos="0 0 {G['BASE_Z']}">{j(J[0], "0 0 1")}{inert("turntable_link")}
       <body pos="0 0 {G['SH_Z']}">{j(J[1], "0 -1 0")}{inert("upper_arm_link")}
       <body pos="{G['L1']} 0 0">{j(J[2], "0 -1 0")}{inert("forearm_link")}
-      <body pos="{G['L2']} 0 0">{j(J[3], "0 -1 0")}{inert("head_link")}
-        <body pos=".035 0 -.012">{inert("jaw_link")}</body>
-        <body name="load" pos="{f(t)}"><geom type="sphere" size=".001" mass="{max(load, 1e-6)}" contype="0" conaffinity="0"/></body>
+      <body pos="{G['L2']} 0 0">{j(J[3], "0 -1 0")}{inert("wrist_link")}<body pos="0 0 {G['TWIST_Z']}">{inert("head_link")}</body>
+        <body pos="{f(HINGE)}">{inert("jaw_link")}</body>
+        <body name="load" pos="{f([t[0], 0, t[2] + G['TWIST_Z']])}"><geom type="sphere" size=".001" mass="{max(load, 1e-6)}" contype="0" conaffinity="0"/></body>
       </body></body></body></body></body></worldbody><actuator>{act}</actuator></mujoco>''')
     return m, mujoco.MjData(m)
 
@@ -57,7 +58,7 @@ def margin(steel, load):
     m, d = model(steel, load); worst = 1e9
     for sh in range(-15, 196, 15):
         for el in range(-105, 106, 15):
-            for wr in range(-95, 91, 15):
+            for wr in range(-105, 61, 15):
                 d.qpos[3] = 1; d.qpos[7:11] = np.radians([0, sh, el, wr]); mujoco.mj_forward(m, d)
                 if d.body("load").xpos[2] > 0.005:
                     c = d.subtree_com[1]; worst = min(worst, PAD_R * np.cos(np.pi / PADS) - 1000 * np.hypot(c[0], c[1]))

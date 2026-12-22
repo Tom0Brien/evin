@@ -8,11 +8,11 @@ part "Base" {
   material "PLA"
   color "#f6f3ec"
 
-  param rim_r: length = 95 in 90..105 "Foot radius"
+  param rim_r: length = 100 in 95..105 "Foot radius"
   param top_z: length = 49.6 in 48..60 "Height"
   param neck_r: length = 46 in 45..50 "Neck radius"
-  param edge_h: length = 13 in 10..18 "Height of the outer edge"
-  param tail_x: length = 104 in 100..118 "Length of the tail from the middle"
+  param edge_h: length = 17 in 15..20 "Height of the outer edge"
+  param tail_x: length = 108 in 106..118 "Length of the tail from the middle"
   param servo_z: length = 31.3 in 31..40 "Height of the servo's middle"
   param roller_r: length = 36 in 35..37 "Radius of the bearing ring"
   let floor_t = 2.6
@@ -20,7 +20,7 @@ part "Base" {
 
   // Flared body
   sketch profile on xz {
-    half = path([0, 0], line([rim_r, 0]), line([rim_r, edge_h - 2]), arc([rim_r - 2, edge_h], radius: 2, way: ccw), arc([neck_r, top_z - 1.5], through: [60, 24.5]), line([neck_r - 1.5, top_z]), line([0, top_z]))
+    half = path([0, 0], line([rim_r, 0]), line([rim_r, edge_h - 2]), arc([rim_r - 2, edge_h], radius: 2, way: ccw), arc([neck_r, top_z - 1.5], through: [66, 28]), line([neck_r - 1.5, top_z]), line([0, top_z]))
   }
   body = revolve(profile, axis: y)
 
@@ -69,21 +69,21 @@ part "Base" {
   seat_c = cut(along: [[-30 * c, -30 * c, roller_z], [-41.2 * c, -41.2 * c, roller_z]], d: 10.1)
   seat_d = cut(along: [[30 * c, -30 * c, roller_z], [41.2 * c, -41.2 * c, roller_z]], d: 10.1)
 
-  // Ballast pocket for about 600 g of steel washers, nuts or shot, open underneath.
+  // Ballast pocket for about 850 g of steel washers, nuts or shot, open underneath.
   // why: its roof slopes at 60 degrees from upright, so that it prints without supports
-  sketch ballast_plan on xz { ballast = polygon([[50, -1], [rim_r - 4, -1], [rim_r - 4, 3.4], [57.5, 22.8], [50, 22.8]]) }
+  sketch ballast_plan on xz { ballast = polygon([[50, -1], [rim_r - 4, -1], [rim_r - 4, 6.4], [67, 23.2], [50, 23.2]]) }
   ballast = cut(ballast_plan, axis: y)
   // Six ribs across it carry the floor screws; the block behind them is the tail
   sketch rib_plan on xy(1) {
-    ribs = turn(spin(rect(42, 6, center: [70.5, 0]), count: 6), 30 deg) + turn(spin(circle(r: 5.5, center: [72, 0]), count: 6), 30 deg)
-    root = rect(48, 58, center: [-68.5, 0]) & circle(r: rim_r - 3.6)
+    ribs = turn(spin(rect(47, 6, center: [73, 0]), count: 6), 30 deg) + turn(spin(circle(r: 5.5, center: [72, 0]), count: 6), 30 deg)
+    root = rect(54, 58, center: [-71.5, 0]) & circle(r: rim_r - 3.6)
   }
-  ribs = extrude(rib_plan, 11)
-  sketch inner_rib_plan on xy(11) {
-    ribs = turn(spin(rect(11, 6, center: [54.5, 0]), count: 6), 30 deg)
-    root = rect(20, 58, center: [-52, 0]) & circle(r: 60)
+  ribs = extrude(rib_plan, 14)
+  sketch inner_rib_plan on xy(14) {
+    ribs = turn(spin(rect(19, 6, center: [58.5, 0]), count: 6), 30 deg)
+    root = rect(27, 58, center: [-55.5, 0]) & circle(r: 68)
   }
-  inner_ribs = extrude(inner_rib_plan, 11)
+  inner_ribs = extrude(inner_rib_plan, 9)
 
   // Bay in the tail for the adapter board (42 x 33 mm, up to 18.5 mm tall)
   // rough: the board's socket positions are not published, so the window takes in the whole end
@@ -104,7 +104,7 @@ part "Base" {
   under_floor = cut(below: xy(floor_t))
 
   // Name on the front edge
-  sketch name_plan on yz { name = text("EVIN", height: 5.6, font: bold, at: [0, 4.2], align: center) }
+  sketch name_plan on yz { name = text("EVIN", height: 7.5, font: bold, at: [0, 5], align: center) }
   name = cut(name_plan, depth: 0.6, wrap: body.sides.near([rim_r, 0, 6]))
 
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])

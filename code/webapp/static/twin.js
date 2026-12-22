@@ -9,14 +9,14 @@ import { makeKinematics } from "/static/ik.js";
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-const HOME_DEG = [0, 120, -100, -55, 0];
+const HOME_DEG = [0, 128, -98, -58, 0, 0], NJ = 6;
 const LEVER_UP = 18 * D2R, LEVER_DOWN = -12 * D2R, LATCH_AT = -8 * D2R;
 const CUBES = ["cube_red", "cube_yellow", "cube_teal"];
 const OBJ = { BODY: 1, JOINT: 3, GEOM: 5, SITE: 6, CAMERA: 7 };
 
 let mj, m, d, K, info, S;               // mujoco module, model, data, kinematics, /api/info, skill cfg
 let cooking = false, busy = false, stopFlag = false, mirror = false, holding = null;
-const ctrl = new Float64Array(5);
+const ctrl = new Float64Array(NJ);
 const frameWaiters = [];
 const nextFrame = () => new Promise((r) => frameWaiters.push(r));
 const status = (t) => ($("status").textContent = t);
@@ -36,7 +36,7 @@ async function loadScene() {
   m = mj.MjModel.from_xml_path("/s/scene.xml");
   d = new mj.MjData(m);
   mj.mj_resetDataKeyframe(m, d, 0);
-  for (let i = 0; i < 5; i++) ctrl[i] = d.ctrl[i];
+  for (let i = 0; i < NJ; i++) ctrl[i] = d.ctrl[i];
   setCooker(false);
   mj.mj_forward(m, d);
 }
@@ -193,7 +193,7 @@ const leverAdr = () => qadr("lever_hinge");
 function loop(t) {
   const dt = Math.min((t - lastT) / 1000 || 0, 0.05); lastT = t;
   const h = (m.opt && m.opt.timestep) || 0.002;
-  for (let i = 0; i < 5; i++) d.ctrl[i] = ctrl[i];
+  for (let i = 0; i < NJ; i++) d.ctrl[i] = ctrl[i];
   for (let n = Math.round(dt / h); n > 0; n--) {
     mj.mj_step(m, d); simTime += h;
     if (!cooking && d.qpos[leverAdr()] < LATCH_AT) setCooker(true);
@@ -217,46 +217,48 @@ async function moveJoints(target, speed = 90 * D2R, settle = 0.2) {
   for (;;) {
     check();
     const t = Math.min(1, (now() - t0) / dur), s = 0.5 - 0.5 * Math.cos(Math.PI * t);
-    for (let i = 0; i < 5; i++) ctrl[i] = q0[i] + (q1[i] - q0[i]) * s;
+    for (let i = 0; i < NJ; i++) ctrl[i] = q0[i] + (q1[i] - q0[i]) * s;
     if (t >= 1) break;
     await nextFrame();
   }
   await wait(settle);
 }
-const armTo = (q4, speed, settle) => moveJoints([...q4, ctrl[4]], speed, settle);
-async function moveLine(p0, p1, pitch = -Math.PI / 2, speed = 0.04, tool = undefined) {
+const armTo = (q, speed, settle) => moveJoints([...q, ...Array.from(ctrl).slice(q.length)], speed, settle);
+async function moveLine(p0, p1, pitch = -Math.PI / 2, speed = 0.04, tool = undefined, twist = 0) {
   const dist = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), t0 = now();
   for (;;) {
     check();
     const t = Math.min(1, (now() - t0) / Math.max(dist / speed, 0.05));
-    const q = K.ik(p0.map((v, i) => v + (p1[i] - v) * t), pitch, true, tool);
-    for (let i = 0; i < 4; i++) ctrl[i] = q[i];
+    const q = K.ik(p0.map((v, i) => v + (p1[i] - v) * t), pitch, true, tool, twist);
+    for (let i = 0; i < NJ - 1; i++) ctrl[i] = q[i];
     if (t >= 1) break;
     await nextFrame();
   }
 }
-async function gripper(open) { const q = Array.from(ctrl); q[4] = gripRad(open); await moveJoints(q, 1.6, 0.3); }   // slow squeeze, like the robot
+async function gripper(open) { const q = Array.from(ctrl); q[NJ - 1] = gripRad(open); await moveJoints(q, 1.6, 0.3); }   // slow squeeze, like the robot
 
 // ------------------------------------------------------------------ skills (same recipes as evin/skills.py, with
 // ground truth positions instead of the camera – the real skills run on the robot / --sim server)
 const bodyPos = (name) => { const b = id(OBJ.BODY, name); return Array.from(d.xpos.subarray(3 * b, 3 * b + 3)); };
+const bodyYaw = (name) => { const b = id(OBJ.BODY, name); return Math.atan2(d.xmat[9 * b + 3], d.xmat[9 * b]); };
 const pitchDown = () => S.grasp_pitch_deg * D2R;
 const add = (p, dz) => [p[0], p[1], p[2] + dz];
 
-async function goAbove(g, h) {
+async function goAbove(g, h, twist = 0) {
   const high = add(g, Math.max(h, S.safe_height_m)), above = add(g, h);
-  let q; try { q = K.ik(high, pitchDown()); } catch (e) { q = K.ikBest(high); }
+  let q; try { q = K.ik(high, pitchDown(), true, undefined, twist); } catch (e) { q = K.ikBest(high, twist); }
   await armTo(q, holding ? 45 * D2R : undefined);       // carry gently
-  try { await moveLine(high, above, pitchDown(), 0.06); } catch (e) { if (e.message === "stopped") throw e; await armTo(K.ikBest(above)); }
+  try { await moveLine(high, above, pitchDown(), 0.06, undefined, twist); } catch (e) { if (e.message === "stopped") throw e; await armTo(K.ikBest(above, twist)); }
   return above;
 }
-async function vertical(p0, p1) {
-  try { await moveLine(p0, p1, pitchDown(), 0.03); } catch (e) { if (e.message === "stopped") throw e; await armTo(K.ikBest(p1), undefined, 0.2); }
+async function vertical(p0, p1, twist = 0) {
+  try { await moveLine(p0, p1, pitchDown(), 0.03, undefined, twist); } catch (e) { if (e.message === "stopped") throw e; await armTo(K.ikBest(p1, twist), undefined, 0.2); }
 }
 async function pick(name) {
   const p = bodyPos(name), g = [p[0], p[1], S.grasp_z_m];
-  const above = await goAbove(g, S.approach_m);
-  await gripper(1); await vertical(above, g); await gripper(0); await vertical(g, above);
+  const twist = K.twistFor(g, bodyYaw(name));                  // turn the head to line the bill up with the block
+  const above = await goAbove(g, S.approach_m, twist);
+  await gripper(1); await vertical(above, g, twist); await gripper(0); await vertical(g, above, twist);
   holding = name;
 }
 async function place(p) {
@@ -274,7 +276,10 @@ const trayPoint = (slot = 0) => {          // same targets as the robot's tidy_u
   const w = (info.targets?.tray?.slot_m ?? 0.032) * k;
   return [p[0] - w * p[1] / r, p[1] + w * p[0] / r, p[2]];
 };
-const inTray = (c) => { const p = bodyPos(c), t = bodyPos("tray"); return Math.abs(p[0] - t[0]) < 0.052 && Math.abs(p[1] - t[1]) < 0.052; };
+const inTray = (c) => {
+  const p = bodyPos(c), t = bodyPos("tray"), a = bodyYaw("tray"), x = p[0] - t[0], y = p[1] - t[1];
+  return Math.abs(x * Math.cos(a) + y * Math.sin(a)) < 0.052 && Math.abs(y * Math.cos(a) - x * Math.sin(a)) < 0.052;
+};
 
 let pressPoint = null;      // taught like scripts/teach.py: lower the bill tip onto the lever until it gives
 async function teachPress(sw, pitch) {
@@ -295,7 +300,7 @@ async function teachPress(sw, pitch) {
 
 async function pressCooker() {
   const sw = info.switches.cooker, pitch = sw.pitch_deg * D2R;
-  const observe = sw.observe_pose_deg.slice(0, 4).map((v) => v * D2R);
+  const observe = sw.observe_pose_deg.slice(0, NJ - 1).map((v) => v * D2R);
   await armTo(observe, undefined, 0.3);
   await gripper(sw.gripper ?? 1);                 // beak open: the rigid upper bill presses
   if (!pressPoint) pressPoint = await teachPress(sw, pitch);
@@ -306,9 +311,9 @@ async function pressCooker() {
 }
 
 async function wave() {
-  const up = [0, 95, -75, 10].map((v) => v * D2R);
+  const up = [0, 105, -75, -20, 0].map((v) => v * D2R);
   await armTo(up);
-  for (const a of [25, -25, 25, -25, 0]) await armTo([a * 0.3 * D2R, up[1], up[2], up[3] + a * 0.6 * D2R], 120 * D2R, 0.05);
+  for (const a of [22, -22, 22, -22, 0]) await armTo([-a * 0.3 * D2R, up[1], up[2], up[3], a * D2R], 120 * D2R, 0.05);
   await gripper(1); await gripper(0.2);
 }
 
@@ -375,7 +380,7 @@ function buildSliders() {
   });
 }
 function syncSliders() {
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < NJ; i++) {
     const r = $(`t${i}`); if (!r || document.activeElement === r) continue;
     const v = Math.round(ctrl[i] * R2D); if (+r.value !== v) { r.value = v; r.nextSibling.value = v; }
   }
@@ -434,7 +439,7 @@ async function main() {
   $("b-press").onclick = () => run("press cooker", SKILLS.press);
   $("b-trip").onclick = trip;
   $("b-shuffle").onclick = () => { if (!busy) shuffle(); };
-  $("b-reset").onclick = () => { stopFlag = true; mj.mj_resetDataKeyframe(m, d, 0); for (let i = 0; i < 5; i++) ctrl[i] = d.ctrl[i]; holding = null; setCooker(false); mj.mj_forward(m, d); };
+  $("b-reset").onclick = () => { stopFlag = true; mj.mj_resetDataKeyframe(m, d, 0); for (let i = 0; i < NJ; i++) ctrl[i] = d.ctrl[i]; holding = null; setCooker(false); mj.mj_forward(m, d); };
   $("b-mirror").onclick = () => setMirror(!mirror);
   $("b-send").onclick = async () => {
     try { await post("/api/skill/goto", { q_deg: Array.from(ctrl, (v) => Math.round(v * R2D * 10) / 10) }); toast("sent – Evin is moving"); }

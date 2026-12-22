@@ -7,7 +7,7 @@ part "Forearm" {
   material "PLA"
   color "#f6f3ec"
 
-  param reach: length = 110 in 100..130 "Elbow to wrist"
+  param reach: length = 82 in 80..130 "Elbow to wrist"
   param end_r: length = 16.6 in 16.4..18 "Radius of the round ends"
   param gap: length = 0.25 in 0.15..0.4 "Gap around the servos"
   let mid = reach / 2
@@ -37,12 +37,8 @@ part "Forearm" {
   horn_openings = cut(horn_plan)
 
   // Bay between the servos for spare cable
-  sketch bay_plan on xz(14) { bay = rect(reach - 74, 21, center: [mid, 0], corner: 3) - repeat(circle(r: 3.6), at: [[mid - 13, 9.5], [mid - 13, -9.5], [mid + 13, 9.5], [mid + 13, -9.5]]) }
+  sketch bay_plan on xz(14) { bay = rect(reach - 74, 21, center: [mid, 0], corner: 2) }
   bay = cut(bay_plan, depth: 32)
-  // Pilots for the cover's M2.5 screws
-  sketch pilot_plan on xz(10 - seam) { pilots = repeat(circle(d: 2.1), at: [[mid - 13, 9.8], [mid - 13, -9.8], [mid + 13, 9.8], [mid + 13, -9.8]]) }
-  pilots = cut(pilot_plan, depth: 12)
-
   // M2 screws through the front wall into each servo's own holes
   servo_screws = hole(body.end, at: [[8.3, 10.25], [8.3, -10.25], [29, 10.25], [29, -10.25], [reach - 8.3, 10.25], [reach - 8.3, -10.25], [reach - 29, 10.25], [reach - 29, -10.25]], d: 2.3, countersink_d: 4.2)
 

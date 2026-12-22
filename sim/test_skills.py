@@ -38,7 +38,7 @@ def teach_cooker(sim, sk):
     a0 = sim.d.qpos[sim.lever_adr]
     while sim.d.qpos[sim.lever_adr] > a0 - np.radians(0.5) and p[2] > tip[2] - 0.03:
         p = p - [0, 0, 0.001]
-        q = sim.commanded(); q[:4] = K.ik(p, pitch, tool=K.PRESS); sim._send(q); sim.sleep(0.04)
+        q = sim.commanded(); q[:5] = K.ik(p, pitch, tool=K.PRESS); sim._send(q); sim.sleep(0.04)
     off = sk.teach_switch("cooker", T)
     sim.move_line(p, p + [0, 0, 0.04], pitch, tool=K.PRESS)
     return off
@@ -59,7 +59,7 @@ def main():
     print("\n=== 1. tidy up")
     r = sk.run("tidy_up", target="tray")
     tray = sim.d.body("tray").xpos
-    inside = [c for c in ("red", "yellow", "teal") if np.all(np.abs(sim.object_pos(f"cube_{c}")[:2] - tray[:2]) < S.TRAY_HALF)]
+    inside = [c for c in ("red", "yellow", "teal") if S.in_tray(sim.object_pos(f"cube_{c}"), tray)]
     print("  result", r, "| cubes in tray:", inside)
     results["tidy_up"] = len(inside) == 3
 

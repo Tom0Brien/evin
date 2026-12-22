@@ -1,0 +1,62 @@
+partdown 2
+// Wrist: a fork that tilts on the wrist servo's horns, and a box for the servo that twists the head.
+part "Wrist" {
+  use s = part("servo.part")
+  made by print(walls: 5, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+  material "PLA"
+  color "#f6f3ec"
+
+  param servo_x: length = 36 in 35.6..42 "Wrist to the middle of the twist servo"
+  param axis_z: length = 12 in 6..14 "Height of the twist axis"
+  param cheek_t: length = 8 in 6..9 "Thickness of the drive cheek"
+  param side_y: length = 23.6 in 23..26 "Cable side"
+  let front = servo_x + 18.3
+  let back = 19
+  let low = axis_z - s.near - 6
+  let high = axis_z + s.far + 3.2
+  let g = 0.25
+
+  // Box round the twist servo, which stands on its near end behind the head
+  sketch box_plan on yz(front) { box = rect(side_y + 20, high - low, center: [(side_y - 20) / 2, (high + low) / 2], corner: 9) }
+  box = extrude(box_plan, front - back, down: true)
+  front_edge = chamfer(edges(box.start, box.sides), 1.2)
+  // Two cheeks that reach back to the wrist servo's horns. The cable side is narrow, to clear its plugs.
+  sketch drive_plan on xz(s.horn_front) { cheek = circle(r: 15) + polygon([[0, -15], [24, -13], [front, low + 4], [front, 31], [28, 31], [0, 15]], corner: [0, 14, 3, 3, 14, 0]) }
+  drive_cheek = extrude(drive_plan, cheek_t)
+  sketch cable_plan on xz(-s.horn_rear - 5) { cheek = circle(r: 10.8) + polygon([[0, -8], [14, -8], [24, -5], [31, -5], [31, 25], [24, 25], [14, 10], [0, 8]], corner: [0, 6, 6, 0, 0, 4, 6, 0]) }
+  cable_cheek = extrude(cable_plan, 5)
+
+  // Pocket for the servo, open at the back, with a step for the raised middle of its lid
+  sketch servo_plan on yz(servo_x + 16.1) { servo = polygon([[-s.half_w - g, axis_z + s.far + g], [-s.half_w - g, axis_z - 7.3], [-9.5, axis_z - s.near - g], [9.5, axis_z - s.near - g], [s.half_w + g, axis_z - 7.3], [s.half_w + g, axis_z + s.far + g]]) }
+  servo_pocket = cut(servo_plan, depth: 50)
+  sketch step_plan on yz(servo_x + 17.2) { step = rect(14.6, 27, center: [0, axis_z + 21.9]) }
+  lid_step = cut(step_plan, depth: 2)
+  sketch horn_plan on yz(front + 5) { horn = circle(r: 10.9, center: [0, axis_z]) }
+  horn_opening = cut(horn_plan, depth: 10)
+
+  // Cable way on the cable side: in through the side, out at the front toward the head
+  sketch way_plan on yz(front + 5) { way = rect(5.6, 9, center: [19.1, axis_z], corner: 2) }
+  cable_way = cut(way_plan, depth: front + 5 - 32)
+  sketch window_plan on xz(-17) { window = rect(11, 26, center: [37.5, axis_z + 8.5], corner: 3) }
+  cable_window = cut(window_plan, depth: 10)
+
+  // Screws: M2 through the front into the servo, M3 into both horns of the wrist servo
+  sketch servo_screw_plan on yz(front + 1) { screws = repeat(circle(d: 2.3), at: [[10.25, axis_z + 8.3], [-10.25, axis_z + 8.3], [10.25, axis_z + 29], [-10.25, axis_z + 29]]) }
+  servo_screws = cut(servo_screw_plan, depth: 6)
+  sketch servo_head_plan on yz(front + 1) { heads = repeat(circle(d: 4.2), at: [[10.25, axis_z + 8.3], [-10.25, axis_z + 8.3], [10.25, axis_z + 29], [-10.25, axis_z + 29]]) }
+  servo_heads = cut(servo_head_plan, depth: 2)
+  let four = grid(center: [0, 0], count: [2, 2], step: [9.9, 9.9])
+  sketch horn_screw_plan on xz { screws = repeat(circle(d: 3.3), at: four) + circle(d: 7.4) }
+  horn_screws = cut(horn_screw_plan)
+  sketch head_plan on xz(40) { heads = repeat(circle(d: 6.2), at: four) }
+  screw_heads = cut(head_plan, depth: 40 - s.horn_front - 3)
+  sketch head_plan_two on xz(-s.horn_rear - 3) { heads = repeat(circle(d: 6.2), at: four) }
+  screw_heads_two = cut(head_plan_two, depth: 10)
+
+  frame wrist = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame button = place(origin: [0, -s.horn_front - cheek_t, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame roll_servo = place(origin: [servo_x, 0, axis_z], z: [1, 0, 0], x: [0, 0, -1])
+  frame roll = place(origin: [servo_x + s.horn_front, 0, axis_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame print_bed = place(origin: [front, 0, 20], z: [1, 0, 0], x: [0, 1, 0])
+}

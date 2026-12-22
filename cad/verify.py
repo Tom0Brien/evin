@@ -70,7 +70,7 @@ for p in json.load(open(os.path.join("..", "cad", "assembly.json")))["parts"]:
     M = Manifold(Mesh(vert_properties=np.asarray(t.vertices, np.float32), tri_verts=np.asarray(t.faces, np.uint32)))
     assert M.volume() > 0, f"{p['part']}: not a closed solid"
     items.append((p["link"], p["part"] + (f"#{n}" if n > 1 else ""), M))
-links = ["base_link", "turntable_link", "upper_arm_link", "forearm_link", "head_link", "jaw_link"]
+links = ["base_link", "turntable_link", "upper_arm_link", "forearm_link", "wrist_link", "head_link", "jaw_link"]
 
 def placed(q):
     for j, v in q.items():
@@ -98,9 +98,9 @@ def overlaps(placed_items, pairs=None):
             res.append((v, l1, n1, l2, n2))
     return sorted(res, reverse=True)
 
-J = ["base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "gripper"]
+J = ["base_yaw", "shoulder_pitch", "elbow_pitch", "wrist_pitch", "wrist_roll", "gripper"]
 LIM = {j: np.degrees(mj.jnt_range[mj.joint(j).id]) for j in J}
-HOME = {"base_yaw": 0, "shoulder_pitch": 90, "elbow_pitch": -30, "wrist_pitch": -60, "gripper": 0}
+HOME = {"base_yaw": 0, "shoulder_pitch": 90, "elbow_pitch": -30, "wrist_pitch": -60, "wrist_roll": 0, "gripper": 0}
 
 say("## 2. Assembled robot (home pose): overlapping parts\n")
 clash = overlaps(placed(HOME))
@@ -112,7 +112,7 @@ for v, l1, n1, l2, n2 in clash:
 say()
 
 say("## 3. Joint sweeps (5° steps, the other joints at home)\n")
-chain = ["base_link", "turntable_link", "upper_arm_link", "forearm_link", "head_link", "jaw_link"]
+chain = links
 neighbours = {(a, b) for i, a in enumerate(chain) for b in chain[i + 1:]}
 say("| joint | limits (°) | collision-free range (°) | what hits first (below / above) |")
 say("|---|---|---|---|")
@@ -154,10 +154,11 @@ from evin import kinematics as K, config
 from evin.robot import HOME_DEG
 POSES = {"home (tucked)": dict(zip(J, HOME_DEG)), "survey": dict(zip(J, config.DEFAULTS["skills"]["survey_pose_deg"])),
          "watch the cooker": dict(zip(J, config.DEFAULTS["switches"]["cooker"]["observe_pose_deg"]))}
-for name, r, z, pitch, tool in (("pick at 125 mm", 0.125, 0.013, -90, None), ("pick at 195 mm", 0.195, 0.013, -90, None),
-                                ("carry at 80 mm high, 180 mm out", 0.18, 0.08, -45, None), ("press a switch 240 mm out, 100 mm up", 0.24, 0.10, -30, K.PRESS)):
-    qq = K.ik([r, 0, z], np.radians(pitch), tool=tool)
-    POSES[name] = dict(zip(J, list(np.degrees(qq)) + [0]))
+for name, r, z, pitch, tool in (("pick at 125 mm", 0.125, 0.013, -90, None), ("pick at 170 mm", 0.17, 0.013, -90, None),
+                                ("carry at 80 mm high, 180 mm out", 0.18, 0.08, -45, None), ("press a switch 275 mm out, 100 mm up", 0.275, 0.10, -25, K.PRESS)):
+    for tw in ((0, 45, -45) if pitch == -90 else (0,)):
+        qq = K.ik([r, 0, z], np.radians(pitch), tool=tool, twist=np.radians(tw))
+        POSES[name + (f", head turned {tw}°" if tw else "")] = dict(zip(J, list(np.degrees(qq)) + [0]))
 for name, q in POSES.items():
     if q is None: continue
     q = dict(HOME, **q); c = overlaps(placed(q), neighbours)

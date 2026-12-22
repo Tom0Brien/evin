@@ -7,7 +7,7 @@ part "Neck, cable side" {
   material "PLA"
   color "#f6f3ec"
 
-  param reach: length = 120 in 100..140 "Shoulder to elbow"
+  param reach: length = 130 in 100..140 "Shoulder to elbow"
   param plate: length = 5 in 4..7 "Plate thickness"
   param core_h: length = 11.5 in 10..14 "Half height of the core"
   let mid = reach / 2

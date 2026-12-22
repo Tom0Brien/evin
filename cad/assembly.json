@@ -1,44 +1,53 @@
 {
- "about": "Every part of Evin mk2 and where it sits. to_link takes the file's millimetres (print files as they lie on the bed) to its link's frame. Links are given at the zero pose. Written from the CAD design (cad/design); read by sim/build_urdf.py.",
+ "about": "Every part of Evin (6 servos) and where it sits. to_link takes the file's millimetres (print files as they lie on the bed) to its link's frame. Links are given at the zero pose. Written from the CAD design (cad/design); read by sim/build_urdf.py.",
  "geometry_mm": {
   "base_z": 51.9,
   "shoulder_z": 44.5,
-  "neck": 120.0,
-  "forearm": 110.0,
+  "neck": 130.0,
+  "forearm": 82.0,
+  "twist_z": 12.0,
   "hinge": [
-   35.0,
-   -12.0
+   77.5,
+   -14.0
   ],
-  "grip_z": -14.0,
-  "bill_tip_x": 94.0,
+  "grip_z": -16.0,
+  "bill_tip_x": 136.5,
   "bill_half_w": 17.9,
-  "bill_top_z": -4.0,
+  "bill_top_z": -6.0,
   "head": [
-   18.5,
-   75.5,
+   55.3,
+   118.0,
    31.5,
-   -14.0,
-   48.0
+   -16.0,
+   46.0
   ],
   "servo_housing": [
-   20.5,
-   50.5,
+   55.3,
+   93.0,
    18.2,
-   -27.0
+   -29.0
+  ],
+  "wrist_box": [
+   19.0,
+   54.3,
+   -20.0,
+   23.6,
+   -4.2,
+   50.4
   ],
   "lens": [
-   79.4,
-   17.0
+   121.9,
+   15.0
   ],
   "lower_bill": [
-   63.0,
-   93.4,
-   -14.4,
-   -22.8,
+   105.5,
+   135.9,
+   -16.4,
+   -24.8,
    24.5
   ],
   "pads": [
-   86.0,
+   91.5,
    8,
    22.5,
    11.0
@@ -50,14 +59,14 @@
    "file": "stl/base.stl",
    "link": "base_link",
    "colour": "white",
-   "grams": 224.0,
+   "grams": 256.0,
    "printed": true,
    "to_link": [
     [
      1.0,
      0.0,
      0.0,
-     -4.5
+     -4.0
     ],
     [
      0.0,
@@ -78,14 +87,14 @@
    "file": "stl/floor.stl",
    "link": "base_link",
    "colour": "orange",
-   "grams": 68.0,
+   "grams": 74.0,
    "printed": true,
    "to_link": [
     [
      1.0,
      0.0,
      0.0,
-     -4.5
+     -4.0
     ],
     [
      0.0,
@@ -337,41 +346,13 @@
      1.0,
      0.0,
      0.0,
-     79.45364
+     84.534977
     ],
     [
      0.0,
      -1.0,
      0.0,
-     32.910775
-    ],
-    [
-     0.0,
-     0.0,
-     -1.0,
-     2.6
-    ]
-   ]
-  },
-  {
-   "part": "rubber_pad",
-   "file": "cad/ref/rubber_pad.stl",
-   "link": "base_link",
-   "colour": "rubber",
-   "grams": 0.3,
-   "printed": false,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     32.910775
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     79.45364
+     35.015534
     ],
     [
      0.0,
@@ -393,41 +374,13 @@
      1.0,
      0.0,
      0.0,
-     -32.910775
+     35.015534
     ],
     [
      0.0,
      -1.0,
      0.0,
-     79.45364
-    ],
-    [
-     0.0,
-     0.0,
-     -1.0,
-     2.6
-    ]
-   ]
-  },
-  {
-   "part": "rubber_pad",
-   "file": "cad/ref/rubber_pad.stl",
-   "link": "base_link",
-   "colour": "rubber",
-   "grams": 0.3,
-   "printed": false,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     -79.45364
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     32.910775
+     84.534977
     ],
     [
      0.0,
@@ -449,41 +402,13 @@
      1.0,
      0.0,
      0.0,
-     -79.45364
+     -35.015534
     ],
     [
      0.0,
      -1.0,
      0.0,
-     -32.910775
-    ],
-    [
-     0.0,
-     0.0,
-     -1.0,
-     2.6
-    ]
-   ]
-  },
-  {
-   "part": "rubber_pad",
-   "file": "cad/ref/rubber_pad.stl",
-   "link": "base_link",
-   "colour": "rubber",
-   "grams": 0.3,
-   "printed": false,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     -32.910775
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     -79.45364
+     84.534977
     ],
     [
      0.0,
@@ -505,13 +430,13 @@
      1.0,
      0.0,
      0.0,
-     32.910775
+     -84.534977
     ],
     [
      0.0,
      -1.0,
      0.0,
-     -79.45364
+     35.015534
     ],
     [
      0.0,
@@ -533,13 +458,97 @@
      1.0,
      0.0,
      0.0,
-     79.45364
+     -84.534977
     ],
     [
      0.0,
      -1.0,
      0.0,
-     -32.910775
+     -35.015534
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     -35.015534
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -84.534977
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     35.015534
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -84.534977
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     2.6
+    ]
+   ]
+  },
+  {
+   "part": "rubber_pad",
+   "file": "cad/ref/rubber_pad.stl",
+   "link": "base_link",
+   "colour": "rubber",
+   "grams": 0.3,
+   "printed": false,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     84.534977
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -35.015534
     ],
     [
      0.0,
@@ -554,7 +563,7 @@
    "file": "cad/ref/ballast.stl",
    "link": "base_link",
    "colour": "steel",
-   "grams": 120,
+   "grams": 170,
    "printed": false,
    "to_link": [
     [
@@ -582,7 +591,7 @@
    "file": "cad/ref/ballast.stl",
    "link": "base_link",
    "colour": "steel",
-   "grams": 120,
+   "grams": 170,
    "printed": false,
    "to_link": [
     [
@@ -610,7 +619,7 @@
    "file": "cad/ref/ballast.stl",
    "link": "base_link",
    "colour": "steel",
-   "grams": 120,
+   "grams": 170,
    "printed": false,
    "to_link": [
     [
@@ -638,7 +647,7 @@
    "file": "cad/ref/ballast.stl",
    "link": "base_link",
    "colour": "steel",
-   "grams": 120,
+   "grams": 170,
    "printed": false,
    "to_link": [
     [
@@ -666,7 +675,7 @@
    "file": "cad/ref/ballast.stl",
    "link": "base_link",
    "colour": "steel",
-   "grams": 120,
+   "grams": 170,
    "printed": false,
    "to_link": [
     [
@@ -701,7 +710,7 @@
      1.0,
      0.0,
      0.0,
-     -79.8
+     -83.8
     ],
     [
      0.0,
@@ -750,14 +759,14 @@
    "file": "stl/neck_drive.stl",
    "link": "upper_arm_link",
    "colour": "white",
-   "grams": 45.0,
+   "grams": 49.0,
    "printed": true,
    "to_link": [
     [
      1.0,
      0.0,
      0.0,
-     60.0
+     65.027018
     ],
     [
      0.0,
@@ -778,14 +787,14 @@
    "file": "stl/neck_cable.stl",
    "link": "upper_arm_link",
    "colour": "white",
-   "grams": 11.0,
+   "grams": 12.0,
    "printed": true,
    "to_link": [
     [
      1.0,
      0.0,
      0.0,
-     60.000001
+     65.002639
     ],
     [
      0.0,
@@ -841,7 +850,7 @@
      -1.0,
      0.0,
      0.0,
-     120.0
+     130.0
     ],
     [
      0.0,
@@ -862,14 +871,14 @@
    "file": "stl/forearm.stl",
    "link": "forearm_link",
    "colour": "white",
-   "grams": 53.0,
+   "grams": 39.0,
    "printed": true,
    "to_link": [
     [
      1.0,
      0.0,
      0.0,
-     55.024353
+     41.020218
     ],
     [
      0.0,
@@ -881,7 +890,7 @@
      0.0,
      -1.0,
      0.0,
-     -0.0
+     0.0
     ]
    ]
   },
@@ -890,14 +899,14 @@
    "file": "stl/forearm_cover.stl",
    "link": "forearm_link",
    "colour": "white",
-   "grams": 10.0,
+   "grams": 7.0,
    "printed": true,
    "to_link": [
     [
      1.0,
      0.0,
      0.0,
-     55.024353
+     40.999999
     ],
     [
      0.0,
@@ -914,205 +923,37 @@
    ]
   },
   {
-   "part": "head_drive",
-   "file": "stl/head_drive.stl",
-   "link": "head_link",
+   "part": "wrist",
+   "file": "stl/wrist.stl",
+   "link": "wrist_link",
    "colour": "white",
-   "grams": 47.0,
+   "grams": 53.0,
    "printed": true,
    "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     32.30024
-    ],
     [
      0.0,
      0.0,
      -1.0,
-     -0.001068
+     54.299999
     ],
     [
      0.0,
      1.0,
      0.0,
-     10.499268
-    ]
-   ]
-  },
-  {
-   "part": "head_cable",
-   "file": "stl/head_cable.stl",
-   "link": "head_link",
-   "colour": "white",
-   "grams": 42.0,
-   "printed": true,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     34.40023
-    ],
-    [
-     0.0,
-     0.0,
-     1.0,
-     0.001068
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     10.499168
-    ]
-   ]
-  },
-  {
-   "part": "upper_bill",
-   "file": "stl/upper_bill.stl",
-   "link": "head_link",
-   "colour": "orange",
-   "grams": 11.0,
-   "printed": true,
-   "to_link": [
-    [
-     1.0,
-     0.0,
-     0.0,
-     72.004959
-    ],
-    [
-     0.0,
-     1.0,
-     0.0,
-     -0.000343
-    ],
-    [
-     0.0,
-     0.0,
-     1.0,
-     -14.000122
-    ]
-   ]
-  },
-  {
-   "part": "eye",
-   "file": "stl/eye.stl",
-   "link": "head_link",
-   "colour": "black",
-   "grams": 6.0,
-   "printed": true,
-   "to_link": [
-    [
-     0.0,
-     0.0,
-     1.0,
-     75.7
+     -1.55
     ],
     [
      1.0,
      0.0,
      0.0,
-     0.0
-    ],
-    [
-     0.0,
-     1.0,
-     0.0,
-     17.005467
-    ]
-   ]
-  },
-  {
-   "part": "eye_glint",
-   "file": "stl/eye_glint.stl",
-   "link": "head_link",
-   "colour": "white",
-   "grams": 1.0,
-   "printed": true,
-   "to_link": [
-    [
-     0.0,
-     0.0,
-     1.0,
-     77.5
-    ],
-    [
-     0.0,
-     -1.0,
-     0.0,
-     -10.9
-    ],
-    [
-     1.0,
-     0.0,
-     0.0,
-     27.9
-    ]
-   ]
-  },
-  {
-   "part": "cheek",
-   "file": "stl/cheek.stl",
-   "link": "head_link",
-   "colour": "cheek",
-   "grams": 1.0,
-   "printed": true,
-   "to_link": [
-    [
-     0.0,
-     -1.0,
-     0.0,
-     60.0
-    ],
-    [
-     0.0,
-     0.0,
-     -1.0,
-     -29.6
-    ],
-    [
-     1.0,
-     0.0,
-     0.0,
-     6.0
-    ]
-   ]
-  },
-  {
-   "part": "cheek",
-   "file": "stl/cheek.stl",
-   "link": "head_link",
-   "colour": "cheek",
-   "grams": 1.0,
-   "printed": true,
-   "to_link": [
-    [
-     0.0,
-     1.0,
-     0.0,
-     60.0
-    ],
-    [
-     0.0,
-     0.0,
-     1.0,
-     29.6
-    ],
-    [
-     1.0,
-     0.0,
-     0.0,
-     6.0
+     17.717485
     ]
    ]
   },
   {
    "part": "button",
    "file": "stl/button.stl",
-   "link": "head_link",
+   "link": "wrist_link",
    "colour": "orange",
    "grams": 2.0,
    "printed": true,
@@ -1138,6 +979,230 @@
    ]
   },
   {
+   "part": "coupling",
+   "file": "stl/coupling.stl",
+   "link": "head_link",
+   "colour": "white",
+   "grams": 4.0,
+   "printed": true,
+   "to_link": [
+    [
+     0.0,
+     0.0,
+     -1.0,
+     62.55
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     0.006425
+    ]
+   ]
+  },
+  {
+   "part": "head_drive",
+   "file": "stl/head_drive.stl",
+   "link": "head_link",
+   "colour": "white",
+   "grams": 46.0,
+   "printed": true,
+   "to_link": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     88.192711
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     -0.000999
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     8.497566
+    ]
+   ]
+  },
+  {
+   "part": "head_cable",
+   "file": "stl/head_cable.stl",
+   "link": "head_link",
+   "colour": "white",
+   "grams": 44.0,
+   "printed": true,
+   "to_link": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     88.192879
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.000999
+    ],
+    [
+     1.0,
+     0.0,
+     0.0,
+     8.498474
+    ]
+   ]
+  },
+  {
+   "part": "upper_bill",
+   "file": "stl/upper_bill.stl",
+   "link": "head_link",
+   "colour": "orange",
+   "grams": 11.0,
+   "printed": true,
+   "to_link": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     114.504959
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     -0.000343
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     -16.000122
+    ]
+   ]
+  },
+  {
+   "part": "eye",
+   "file": "stl/eye.stl",
+   "link": "head_link",
+   "colour": "black",
+   "grams": 6.0,
+   "printed": true,
+   "to_link": [
+    [
+     0.0,
+     0.0,
+     1.0,
+     118.2
+    ],
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     15.005467
+    ]
+   ]
+  },
+  {
+   "part": "eye_glint",
+   "file": "stl/eye_glint.stl",
+   "link": "head_link",
+   "colour": "white",
+   "grams": 1.0,
+   "printed": true,
+   "to_link": [
+    [
+     0.0,
+     0.0,
+     1.0,
+     120.0
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     -10.9
+    ],
+    [
+     1.0,
+     0.0,
+     0.0,
+     25.9
+    ]
+   ]
+  },
+  {
+   "part": "cheek",
+   "file": "stl/cheek.stl",
+   "link": "head_link",
+   "colour": "cheek",
+   "grams": 1.0,
+   "printed": true,
+   "to_link": [
+    [
+     0.0,
+     -1.0,
+     0.0,
+     102.5
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     -29.6
+    ],
+    [
+     1.0,
+     0.0,
+     0.0,
+     4.0
+    ]
+   ]
+  },
+  {
+   "part": "cheek",
+   "file": "stl/cheek.stl",
+   "link": "head_link",
+   "colour": "cheek",
+   "grams": 1.0,
+   "printed": true,
+   "to_link": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     102.5
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     29.6
+    ],
+    [
+     1.0,
+     0.0,
+     0.0,
+     4.0
+    ]
+   ]
+  },
+  {
    "part": "camera",
    "file": "cad/ref/camera.stl",
    "link": "head_link",
@@ -1149,7 +1214,7 @@
      0.0,
      0.0,
      1.0,
-     51.15
+     93.65
     ],
     [
      0.0,
@@ -1161,7 +1226,7 @@
      1.0,
      0.0,
      0.0,
-     17.0
+     15.0
     ]
    ]
   },
@@ -1345,7 +1410,7 @@
      -1.0,
      0.0,
      0.0,
-     120.0
+     130.0
     ],
     [
      0.0,
@@ -1373,7 +1438,7 @@
      1.0,
      0.0,
      0.0,
-     110.0
+     82.0
     ],
     [
      0.0,
@@ -1392,7 +1457,7 @@
   {
    "part": "servo_horns",
    "file": "cad/ref/servo_horns.stl",
-   "link": "head_link",
+   "link": "wrist_link",
    "colour": "horn",
    "grams": 5,
    "printed": false,
@@ -1420,6 +1485,62 @@
   {
    "part": "servo_case",
    "file": "cad/ref/servo_case.stl",
+   "link": "wrist_link",
+   "colour": "dark",
+   "grams": 50,
+   "printed": false,
+   "to_link": [
+    [
+     0.0,
+     -1.0,
+     0.0,
+     36.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     12.0
+    ]
+   ]
+  },
+  {
+   "part": "servo_horns",
+   "file": "cad/ref/servo_horns.stl",
+   "link": "head_link",
+   "colour": "horn",
+   "grams": 5,
+   "printed": false,
+   "to_link": [
+    [
+     0.0,
+     -1.0,
+     0.0,
+     36.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "part": "servo_case",
+   "file": "cad/ref/servo_case.stl",
    "link": "head_link",
    "colour": "dark",
    "grams": 50,
@@ -1429,7 +1550,7 @@
      0.0,
      0.0,
      1.0,
-     35.0
+     77.5
     ],
     [
      0.0,
@@ -1441,7 +1562,7 @@
      -1.0,
      0.0,
      0.0,
-     -12.0
+     -14.0
     ]
    ]
   },
